@@ -27,13 +27,13 @@ Both builds are unsigned. The macOS bundle has been checked on Windows but has n
 
 Results appear as the scan runs. Pause and resume later, skip a busy group, or filter by text, date, and media type. Obliviate also checks groups you left when Telegram makes their history available.
 
-![Search results with simulated groups in the Russian interface](docs/images/search.png)
+![Search results with fictional groups](docs/images/search-en.png)
 
 Select individual messages, preview photos, and edit messages where Telegram permits it. **Deletion is permanent.** Review the selection carefully before confirming. Forwarded copies and screenshots may remain.
 
-![Selected messages in dark mode, using fictional data](docs/images/selection.png)
+![Selected messages in dark mode, using fictional data](docs/images/selection-en.png)
 
-Both screenshots use fictional data and show the Russian interface.
+Both screenshots use fictional data.
 
 ## Privacy and limits
 
