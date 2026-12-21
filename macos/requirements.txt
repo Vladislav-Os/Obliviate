@@ -1,0 +1,14 @@
+telethon==1.46.0
+python-dotenv==1.2.4
+pillow==12.3.0
+cryptography==48.0.1
+keyring==25.7.0
+cffi==2.1.1
+pyaes==1.6.1
+rsa==4.9.1
+pyasn1==0.6.5
+pycparser==3.12
+jaraco.classes==3.4.0
+jaraco.context==6.1.2
+jaraco.functools==4.6.0
+more-itertools==11.2.1

@@ -1,0 +1,4 @@
+telethon==1.46.0
+python-dotenv>=1,<2
+Pillow>=10,<13
+pywin32==312
