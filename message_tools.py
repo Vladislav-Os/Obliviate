@@ -1,5 +1,5 @@
-from i18n import tr
 """Local message classification and safe, bounded media previews."""
+from i18n import tr
 import io
 import re
 from datetime import date

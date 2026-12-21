@@ -1,5 +1,5 @@
-from i18n import tr
 """Delete only verified own messages and persist per-message outcomes."""
+from i18n import tr
 import asyncio
 from telethon import errors, types
 

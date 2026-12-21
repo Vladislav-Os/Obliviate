@@ -37,7 +37,7 @@ Both screenshots use fictional data.
 
 ## Privacy and limits
 
-Telegram credentials and results stay in a local profile. Windows uses DPAPI. macOS uses AES-GCM with a key stored in Keychain. Searches rely on the history Telegram allows your account to access. Private discussions, deleted posts, and API restrictions can leave gaps.
+Telegram credentials and results stay in a local profile. Windows uses user-scoped DPAPI. Software running as the same Windows user may access protected data. Keep the account and device secure. macOS uses AES-GCM with a key stored in Keychain. Searches rely on the history Telegram allows your account to access. Private discussions, deleted posts, and API restrictions can leave gaps.
 
 ## Run from source on Windows
 
@@ -49,9 +49,11 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe main.py
 ```
 
-For a portable build, install PyInstaller in the same environment and run Build-Portable.ps1. The macOS builder expects the wheels listed in macos/wheels.sha256 under .build/mac-wheels.
+For a portable Windows build, install the pinned build dependencies with `.\.venv\Scripts\python.exe -m pip install -r requirements-windows-build.txt`, then run `Build-Portable.ps1`. Use Python 3.11. Builds are unsigned unless a code-signing certificate is configured. Verify release downloads against SHA256SUMS.txt. The macOS builder expects the wheels listed in macos/wheels.sha256 under .build/mac-wheels.
 
 Enable the local pre-commit check with Enable-PrivacyGuard.ps1. Keep credentials, personal screenshots, and session files out of Git.
+
+See the [build guide](docs/building.md) for pinned dependencies, signing limitations and local data protection.
 
 ## License
 

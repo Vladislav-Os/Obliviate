@@ -1,4 +1,7 @@
-telethon==1.46.0
-python-dotenv>=1,<2
-Pillow>=10,<13
+Telethon==1.46.0
+python-dotenv==1.2.4
+Pillow==12.3.0
 pywin32==312
+pyaes==1.6.1
+pyasn1==0.6.5
+rsa==4.9.1
