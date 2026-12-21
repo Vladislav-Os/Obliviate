@@ -39,8 +39,12 @@ class LanguageTest(unittest.TestCase):
                 app.message_filter = (None, None, 'Фото')
                 app.switch_language()
                 self.assertEqual(app.buttons[2]['text'], 'Пауза')
+                self.assertEqual(app.takeout_title['text'], 'Требуется подтверждение Telegram')
+                self.assertIn('Откройте', app.takeout_body['text'])
+                self.assertEqual(app.takeout_button['text'], 'Подтвердил в Telegram')
                 app.switch_language()
                 self.assertEqual(app.filter_button['text'], 'Photo')
+                self.assertEqual(app.takeout_title['text'], 'Telegram approval required')
                 self.assertEqual(app.message_filter[2], 'Фото')
                 self.assertFalse(app.pause_event.is_set())
             finally:

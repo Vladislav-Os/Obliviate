@@ -26,6 +26,8 @@ def tr(text):
 
 
 EN = {
+    'Требуется подтверждение Telegram': 'Telegram approval required',
+    'Откройте официальный Telegram на телефоне, нажмите Allow, затем подтвердите здесь.': 'Open the official Telegram app on your phone, tap Allow, then confirm here.',
     'Подтвердите запрос в официальном Telegram на телефоне.': 'Approve the request in the official Telegram app on your phone.',
     'Подтвердил в Telegram': 'I approved in Telegram',
     'Проверяем подтверждение Telegram…': 'Checking Telegram approval…',

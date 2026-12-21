@@ -66,6 +66,10 @@ class Appearance:
         self.draw_divider()
         self.window.configure(bg=bg)
         s = self.style
+        notice_bg, notice_fg, notice_edge = ('#423419', '#fff1c2', '#e8b84c') if dark else ('#fff3cc', '#583900', '#bd8200')
+        s.configure('Notice.TFrame', background=notice_bg, bordercolor=notice_edge, borderwidth=2, relief='solid')
+        s.configure('Notice.TLabel', background=notice_bg, foreground=notice_fg)
+        s.configure('NoticeTitle.TLabel', background=notice_bg, foreground=notice_fg, font=(UI_FONT, 10, 'bold'))
         s.configure('.', background=bg, foreground=fg, fieldbackground=panel,
                     bordercolor=line, lightcolor=line, darkcolor=line, insertcolor=fg)
         s.configure('Treeview', background=panel, rowheight=round(25*self.scale), borderwidth=0)

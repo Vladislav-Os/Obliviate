@@ -230,10 +230,18 @@ class App(Appearance):
         activity_label.configure(cursor='hand2')
         activity_label.bind('<Button-1>', lambda _: self.show_details())
         activity_label.bind('<Configure>', lambda event: activity_label.configure(wraplength=max(100, event.width)))
-        self.takeout_notice = ttk.Frame(top)
-        ttk.Label(self.takeout_notice, text=tr('Подтвердите запрос в официальном Telegram на телефоне.')).pack(side='left')
-        self.takeout_button = ttk.Button(self.takeout_notice, text=tr('Подтвердил в Telegram'), command=self.retry_takeout)
-        self.takeout_button.pack(side='left', padx=6)
+        self.takeout_notice = ttk.Frame(top, style='Notice.TFrame', padding=(12, 8))
+        self.takeout_notice.columnconfigure(0, weight=1)
+        self.takeout_title = ttk.Label(self.takeout_notice, style='NoticeTitle.TLabel',
+                                       text=tr('Требуется подтверждение Telegram'))
+        self.takeout_title.grid(row=0, column=0, sticky='w')
+        self.takeout_body = ttk.Label(self.takeout_notice, style='Notice.TLabel', justify='left',
+                                      text=tr('Откройте официальный Telegram на телефоне, нажмите Allow, затем подтвердите здесь.'))
+        self.takeout_body.grid(row=1, column=0, sticky='ew', pady=(3, 5))
+        self.takeout_notice.bind('<Configure>', lambda event: self.takeout_body.configure(wraplength=max(180, event.width-30)))
+        self.takeout_button = ttk.Button(self.takeout_notice, style='Primary.TButton',
+                                         text=tr('Подтвердил в Telegram'), command=self.retry_takeout)
+        self.takeout_button.grid(row=2, column=0, sticky='w')
         self.menu.add_command(label=tr('Ход поиска…'), command=self.show_details)
         content = ttk.Frame(self.window, padding=(10, 2, 10, 8))
         content.pack(fill='both', expand=True)
@@ -312,6 +320,9 @@ class App(Appearance):
             return
         self.window.title(tr('Obliviate — мои сообщения'))
         self.more.configure(text=tr('Ещё'))
+        self.takeout_title.configure(text=tr('Требуется подтверждение Telegram'))
+        self.takeout_body.configure(text=tr('Откройте официальный Telegram на телефоне, нажмите Allow, затем подтвердите здесь.'))
+        self.takeout_button.configure(text=tr('Подтвердил в Telegram'))
         self.search_label.configure(text=tr('Поиск'))
         self.reset_filter.configure(text=tr('Сбросить'))
         self.preview_label.configure(text=tr('Ваши сообщения · отметьте нужные для удаления'))
@@ -383,7 +394,7 @@ class App(Appearance):
                 if not self.state.takeout_retry.is_set():
                     self.takeout_button.state(['!disabled'])
                 if not self.takeout_notice.winfo_manager():
-                    self.takeout_notice.pack(anchor='w', fill='x', after=self.activity_bar)
+                    self.takeout_notice.pack(anchor='w', fill='x', after=self.activity_bar, pady=(5, 4))
             else:
                 self.takeout_notice.pack_forget()
             remaining = max(data.get('left_wait_until', 0), data.get('wait_until', 0)) - time.time()

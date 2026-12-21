@@ -61,7 +61,7 @@ def build():
         add('README.txt',(MAC/'README.txt').read_bytes())
         add('Obliviate.app/Contents/Info.plist',plistlib.dumps(dict(
             CFBundleExecutable='Obliviate', CFBundleName='Obliviate', CFBundleDisplayName='Obliviate',
-            CFBundleIdentifier='org.obliviate.desktop', CFBundleVersion='3', CFBundleShortVersionString='0.1.2',
+            CFBundleIdentifier='org.obliviate.desktop', CFBundleVersion='4', CFBundleShortVersionString='0.1.3',
             CFBundleInfoDictionaryVersion='6.0', CFBundlePackageType='APPL', CFBundleIconFile='Obliviate.icns',
             LSMinimumSystemVersion='14.0', NSHighResolutionCapable=True)))
         add(EXE,(MAC/'Obliviate').read_bytes().replace(b'\r\n',b'\n'))
