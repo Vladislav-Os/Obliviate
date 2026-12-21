@@ -35,6 +35,13 @@ Select individual messages, preview photos, and edit messages where Telegram per
 
 Both screenshots use fictional data.
 
+## Search coverage
+
+- Searches your own messages in accessible groups and comments in channel discussions. It can also check channels and supergroups you left when Telegram returns them through Takeout and permits history access.
+- If an admin removed or banned you, a group may still be discoverable, but Telegram can deny access to its history. Private groups and discussions may remain unverified.
+- Telegram's left-channel list covers channels and supergroups. Older basic groups may be missed. Deleted messages, anonymous posts and messages sent as a channel may not be identifiable as yours.
+- An inaccessible chat or thread is **unverified**. A completed scan cannot guarantee that every old comment was found. Deletion is available only when Telegram allows it.
+
 ## Privacy and limits
 
 Obliviate connects to Telegram through its API to sign in, search, edit and delete messages at your request. The application stores credentials, sessions and search results locally. Its source contains no service that uploads these data to the developer or a third-party analytics provider. Opening a message link launches your browser at that address. Windows uses user-scoped DPAPI. Software running as the same Windows user may access protected data. Keep the account and device secure. macOS uses AES-GCM with a key stored in Keychain. Searches rely on the history Telegram allows your account to access. Private discussions, deleted posts, and API restrictions can leave gaps.
