@@ -1,7 +1,7 @@
-from i18n import tr
 """Discovery of left groups using Telegram's official Takeout API."""
 import asyncio
 import time
+from i18n import tr
 from telethon import errors, functions, types, utils
 
 
@@ -20,13 +20,21 @@ async def discover_with_wait(client, state, progress, discover=None,
         while data.get('left_wait_until', 0) > clock():
             remaining = data['left_wait_until'] - clock()
             progress(tr('Ожидание Telegram для поиска покинутых групп · осталось {}').format(format_wait(remaining)))
-            await sleep(min(15, remaining))
-        if data.pop('left_wait_until', None) is not None: state.save()
+            retry = getattr(state, 'takeout_retry', None)
+            if retry is not None and retry.is_set():
+                retry.clear()
+                if data.get('left_wait_reason', 'takeout') == 'takeout':
+                    break
+            await sleep(min(1, remaining))
+        changed = data.pop('left_wait_until', None) is not None
+        data.pop('left_wait_reason', None)
+        if changed: state.save()
         progress(tr('Проверка покинутых групп и каналов…'))
         try:
             return await discover(client)
         except (errors.TakeoutInitDelayError, errors.FloodWaitError) as exc:
             data['left_wait_until'] = clock() + max(1, exc.seconds) + 1
+            data['left_wait_reason'] = 'takeout' if isinstance(exc, errors.TakeoutInitDelayError) else 'flood'
             state.save()
 
 

@@ -60,6 +60,7 @@ async def resolve_message_link(client, group, msg, state=None):
 
 class ScanState:
     def __init__(self, path, account_id, fresh=False):
+        self.takeout_retry = threading.Event()
         self.channel_cache = {}
         self.path = Path(path)
         self.account_id = account_id

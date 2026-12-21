@@ -26,6 +26,9 @@ def tr(text):
 
 
 EN = {
+    'Подтвердите запрос в официальном Telegram на телефоне.': 'Approve the request in the official Telegram app on your phone.',
+    'Подтвердил в Telegram': 'I approved in Telegram',
+    'Проверяем подтверждение Telegram…': 'Checking Telegram approval…',
     'Не удалось сохранить язык': 'Could not save language preference',
     'Редактировать сообщение': 'Edit message',
     'Сохранить': 'Save',

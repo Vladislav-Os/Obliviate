@@ -230,6 +230,10 @@ class App(Appearance):
         activity_label.configure(cursor='hand2')
         activity_label.bind('<Button-1>', lambda _: self.show_details())
         activity_label.bind('<Configure>', lambda event: activity_label.configure(wraplength=max(100, event.width)))
+        self.takeout_notice = ttk.Frame(top)
+        ttk.Label(self.takeout_notice, text=tr('Подтвердите запрос в официальном Telegram на телефоне.')).pack(side='left')
+        self.takeout_button = ttk.Button(self.takeout_notice, text=tr('Подтвердил в Telegram'), command=self.retry_takeout)
+        self.takeout_button.pack(side='left', padx=6)
         self.menu.add_command(label=tr('Ход поиска…'), command=self.show_details)
         content = ttk.Frame(self.window, padding=(10, 2, 10, 8))
         content.pack(fill='both', expand=True)
@@ -372,6 +376,16 @@ class App(Appearance):
             elif str(self.activity_bar['mode']) != 'indeterminate':
                 self.activity_bar.configure(mode='indeterminate', maximum=100)
                 self.activity_bar.start(40)
+            takeout_wait = (data.get('left_wait_until', 0) > time.time()
+                            and data.get('left_wait_reason', 'takeout') == 'takeout'
+                            and not self.pause_event.is_set())
+            if takeout_wait:
+                if not self.state.takeout_retry.is_set():
+                    self.takeout_button.state(['!disabled'])
+                if not self.takeout_notice.winfo_manager():
+                    self.takeout_notice.pack(anchor='w', fill='x', after=self.activity_bar)
+            else:
+                self.takeout_notice.pack_forget()
             remaining = max(data.get('left_wait_until', 0), data.get('wait_until', 0)) - time.time()
             elapsed = int(time.monotonic() - self.last_activity)
             if self.pause_event.is_set():
@@ -381,7 +395,18 @@ class App(Appearance):
             else:
                 label = tr('{}  ·  обновление {} с назад').format(title, elapsed)
             self.activity_text.set(label)
+        else:
+            self.takeout_notice.pack_forget()
         self.window.after(100, self.progress)
+
+    def retry_takeout(self):
+        if not self.scanning or not self.state: return
+        data = self.state.data
+        if data.get('left_wait_reason', 'takeout') != 'takeout' or data.get('left_wait_until', 0) <= time.time():
+            return
+        self.state.takeout_retry.set()
+        self.takeout_button.state(['disabled'])
+        self.status.set(tr('Проверяем подтверждение Telegram…'))
 
     def run(self, work, done):
         if self.busy: return
