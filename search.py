@@ -1,3 +1,4 @@
+from i18n import tr
 import asyncio
 import json
 import time
@@ -140,7 +141,7 @@ async def search_own_messages(client, account_id, cached_ids, progress, state, p
             save()
         while d.get('wait_until', 0) > time.time():
             remaining = max(1, int(d['wait_until'] - time.time()))
-            progress(f'Ожидание Telegram: {remaining} сек.')
+            progress(tr('Ожидание Telegram: {} сек.').format(remaining))
             await asyncio.sleep(min(10, remaining))
         if d.pop('wait_until', None) is not None: save()
     def excluded(key):
@@ -172,7 +173,7 @@ async def search_own_messages(client, account_id, cached_ids, progress, state, p
             if coverage[key] == 'complete': return True
             if coverage[key] == 'partial': return post.date > datetime.fromisoformat(coverage_since[key])
             return False
-        progress(f'Проверка истории обсуждения: {channel.title}')
+        progress(tr('Проверка истории обсуждения: {}').format(channel.title))
         while True:
             try:
                 try:
@@ -237,11 +238,11 @@ async def search_own_messages(client, account_id, cached_ids, progress, state, p
                                 if boundary: coverage_before_id[key] = boundary
                                 save()
                                 print(f'discussion_coverage_partial messages={len(received)}', flush=True)
-                                progress(f'{channel.title} · доступная история проверена, старые ветки будут проверены отдельно')
+                                progress(tr('{} · доступная история проверена, старые ветки будут проверены отдельно').format(channel.title))
                                 return post.date > first_visible_date
                             coverage[key] = 'complete'
                             save()
-                            progress(f'{channel.title} · история обсуждения проверена целиком, повторный обход не нужен')
+                            progress(tr('{} · история обсуждения проверена целиком, повторный обход не нужен').format(channel.title))
                             print(f'discussion_coverage_complete messages={len(received)}', flush=True)
                             return True
                         break
@@ -302,7 +303,7 @@ async def search_own_messages(client, account_id, cached_ids, progress, state, p
         for index, peer_id in enumerate(cached_ids, 1):
             key = str(peer_id)
             if key in d['seen']: continue
-            progress(f'Известные чаты: {index}/{len(cached_ids)}')
+            progress(tr('Известные чаты: {}/{}').format(index, len(cached_ids)))
             try:
                 add_entity(await client.get_entity(peer_id))
             except (errors.RPCError, ValueError) as exc:
@@ -314,7 +315,7 @@ async def search_own_messages(client, account_id, cached_ids, progress, state, p
     if d['stage'] == 'links':
         for index, (key, title) in enumerate(d['channels'].items(), 1):
             if key in d['linked_done']: continue
-            progress(f'Обсуждения {index}/{len(d["channels"])}: {title}')
+            progress(tr('Обсуждения {}/{}: {}').format(index, len(d['channels']), title))
             try:
                 channel = await client.get_entity(int(key))
                 data = await client(functions.channels.GetFullChannelRequest(channel))
@@ -338,7 +339,7 @@ async def search_own_messages(client, account_id, cached_ids, progress, state, p
         for index, (key, title) in enumerate(d['groups'].items(), 1):
             if key in d['group_done'] or excluded(key): continue
             checked = 0
-            progress(f'Группы {index}/{len(d["groups"])}: {title}')
+            progress(tr('Группы {}/{}: {}').format(index, len(d['groups']), title))
             while True:
                 try:
                     if excluded(key): break
@@ -350,7 +351,7 @@ async def search_own_messages(client, account_id, cached_ids, progress, state, p
                             found(msg, title, await resolve_message_link(client, group, msg, state))
                         checked += 1
                         if checked % 100 == 0:
-                            progress(f'{title} · за этот проход проверено {checked} сообщений')
+                            progress(tr('{} · за этот проход проверено {} сообщений').format(title, checked))
                         d['group_cursor'][key] = msg.id
                         state.checkpoint()
                 except errors.FloodWaitError as exc:
@@ -363,11 +364,11 @@ async def search_own_messages(client, account_id, cached_ids, progress, state, p
             save()
         d['stage'] = 'comments'
         save()
-    if d['stage'] == 'comments': progress('Проверяем обсуждения каналов')
+    if d['stage'] == 'comments': progress(tr('Проверяем обсуждения каналов'))
     for index, key in enumerate(d['fallback'], 1):
         if key in d['channel_done']: continue
         title = d['channels'][key]
-        progress(f'Канал {index}/{len(d["fallback"])}: {title}')
+        progress(tr('Канал {}/{}: {}').format(index, len(d['fallback']), title))
         while True:
             try:
                 channel = await client.get_entity(int(key))
@@ -375,7 +376,7 @@ async def search_own_messages(client, account_id, cached_ids, progress, state, p
                 async for post in client.iter_messages(channel, offset_id=d['post_cursor'].get(key, 0), wait_time=1):
                     posts_checked += 1
                     if posts_checked % 50 == 0:
-                        progress(f'{title} · канал {index}/{len(d["fallback"])} · постов {posts_checked} · без повторов {coverage_stats["skipped_threads"]} · скрытых {coverage_stats["unavailable_threads"]}')
+                        progress(tr('{} · канал {}/{} · постов {} · без повторов {} · скрытых {}').format(title, index, len(d['fallback']), posts_checked, coverage_stats['skipped_threads'], coverage_stats['unavailable_threads']))
                     replies = getattr(post, 'replies', None)
                     if replies and replies.comments and replies.replies:
                         discussion_id = getattr(replies, 'channel_id', None)
@@ -394,7 +395,7 @@ async def search_own_messages(client, account_id, cached_ids, progress, state, p
                             d['post_cursor'][key] = post.id
                             state.checkpoint()
                             continue
-                        progress(f'{title} · канал {index}/{len(d["fallback"])} · пост {post.id}')
+                        progress(tr('{} · канал {}/{} · пост {}').format(title, index, len(d['fallback']), post.id))
                         checked_replies = 0
                         while True:
                             try:
@@ -408,8 +409,8 @@ async def search_own_messages(client, account_id, cached_ids, progress, state, p
                                     if excluded(group_key) or excluded(str(msg.chat_id)): break
                                     checked_replies += 1
                                     if checked_replies % 100 == 0:
-                                        progress(f'{title} · пост {post.id} · проверено {checked_replies} комментариев')
-                                    found(msg, f'Обсуждение {title}', comment_link(channel, post.id, msg.id), preferred=True)
+                                        progress(tr('{} · пост {} · проверено {} комментариев').format(title, post.id, checked_replies))
+                                    found(msg, tr('Обсуждение {}').format(title), comment_link(channel, post.id, msg.id), preferred=True)
                                     d['thread_cursor'][thread_key] = msg.id
                                     if checked_replies % 100 == 0: state.checkpoint()
                                 break
@@ -442,14 +443,14 @@ async def search_own_messages(client, account_id, cached_ids, progress, state, p
         except (errors.RPCError, ValueError, OSError) as exc:
             d['left_discovery_error'] = type(exc).__name__
             groups = {}
-            progress('Telegram не позволил проверить покинутые группы')
+            progress(tr('Telegram не позволил проверить покинутые группы'))
         d['left_discovery_done'] = True
         d['left_discovery_count'] = len(groups)
         added = merge_left_groups(d, groups)
         d['left_discovery_added'] = added
         save()
         if added:
-            progress(f'Добавлено покинутых групп и каналов: {added}')
+            progress(tr('Добавлено покинутых групп и каналов: {}').format(added))
             return await search_own_messages(client, account_id, cached_ids, progress, state, publish)
     d['stage'] = 'complete'
     save()

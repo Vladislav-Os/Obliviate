@@ -108,7 +108,7 @@ def package(dist):
     check_sources()
     folder = dist/'Obliviate'
     toc = ast.literal_eval((ROOT/'.build/work/Obliviate/COLLECT-00.toc').read_text('utf8'))[0]
-    allowed = {'Obliviate.exe', 'README.txt'}
+    allowed = {'Obliviate.exe', 'README.txt', 'LICENSE.txt', 'THIRD-PARTY.txt'}
     for name, source, kind in toc:
         if kind == 'EXECUTABLE':
             continue

@@ -1,3 +1,5 @@
+import i18n
+from i18n import tr
 from brand import UI_FONT, SYMBOL_FONT
 from pathlib import Path
 import asyncio
@@ -54,7 +56,7 @@ def initialize():
 class EditDialog(simpledialog.Dialog):
     def __init__(self, parent, body):
         self.original = body
-        super().__init__(parent, title='Редактировать сообщение')
+        super().__init__(parent, title=tr('Редактировать сообщение'))
 
     def body(self, frame):
         self.editor = tk.Text(frame, width=45, height=5, wrap='word', font=(UI_FONT, 10))
@@ -64,8 +66,8 @@ class EditDialog(simpledialog.Dialog):
 
     def buttonbox(self):
         controls = ttk.Frame(self)
-        ttk.Button(controls, text='Сохранить', command=self.ok).pack(side='left', padx=5)
-        ttk.Button(controls, text='Отмена', command=self.cancel).pack(side='left', padx=5)
+        ttk.Button(controls, text=tr('Сохранить'), command=self.ok).pack(side='left', padx=5)
+        ttk.Button(controls, text=tr('Отмена'), command=self.cancel).pack(side='left', padx=5)
         controls.pack(pady=(0, 8))
         self.bind('<Escape>', self.cancel)
 
@@ -76,27 +78,27 @@ class EditDialog(simpledialog.Dialog):
 class FilterDialog(simpledialog.Dialog):
     def __init__(self, parent, current):
         self.current = current
-        super().__init__(parent, title='Фильтр сообщений')
+        super().__init__(parent, title=tr('Фильтр сообщений'))
 
     def body(self, frame):
         start, end, kind = self.current
         if start is None and end is None:
             start, end = default_period()
-        self.kind = tk.StringVar(value=kind or 'Все типы')
+        self.kind = tk.StringVar(value=tr(kind) or tr('Все типы'))
         self.start = DateEntry(frame, start)
         self.end = DateEntry(frame, end)
-        for row, (label, entry) in enumerate((('С даты', self.start), ('По дату', self.end))):
+        for row, (label, entry) in enumerate(((tr('С даты'), self.start), (tr('По дату'), self.end))):
             ttk.Label(frame, text=label).grid(row=row, column=0, sticky='w', padx=6, pady=4)
             entry.grid(row=row, column=1, padx=6)
-        ttk.Label(frame, text='Тип').grid(row=2, column=0, sticky='w', padx=6)
-        ttk.Combobox(frame, textvariable=self.kind, values=('Все типы', *KINDS), state='readonly', width=16).grid(row=2, column=1, padx=6)
+        ttk.Label(frame, text=tr('Тип')).grid(row=2, column=0, sticky='w', padx=6)
+        ttk.Combobox(frame, textvariable=self.kind, values=(tr('Все типы'), *map(tr, KINDS)), state='readonly', width=16).grid(row=2, column=1, padx=6)
 
     def buttonbox(self):
         bar = ttk.Frame(self)
         bar.pack(pady=6)
-        ttk.Button(bar, text='За всё время', command=self.clear_dates).pack(side='left', padx=3)
-        ttk.Button(bar, text='Применить', command=self.ok).pack(side='left', padx=3)
-        ttk.Button(bar, text='Отмена', command=self.cancel).pack(side='left', padx=3)
+        ttk.Button(bar, text=tr('За всё время'), command=self.clear_dates).pack(side='left', padx=3)
+        ttk.Button(bar, text=tr('Применить'), command=self.ok).pack(side='left', padx=3)
+        ttk.Button(bar, text=tr('Отмена'), command=self.cancel).pack(side='left', padx=3)
         self.bind('<Return>', self.ok)
         self.bind('<Escape>', self.cancel)
 
@@ -111,10 +113,10 @@ class FilterDialog(simpledialog.Dialog):
             start = parse_date(self.start.get())
             end = parse_date(self.end.get())
             if start and end and start > end: raise ValueError()
-            self.value = (start, end, None if self.kind.get() == 'Все типы' else self.kind.get())
+            self.value = (start, end, None if self.kind.get() == tr('Все типы') else next(k for k in KINDS if tr(k) == self.kind.get()))
             return True
         except ValueError:
-            messagebox.showwarning('Фильтр', 'Проверьте даты в формате ДД.ММ.ГГГГ и порядок периода.', parent=self)
+            messagebox.showwarning(tr('Фильтр'), tr('Проверьте даты в формате ДД.ММ.ГГГГ и порядок периода.'), parent=self)
             return False
 
     def apply(self):
@@ -145,13 +147,14 @@ from brand import enable_dpi
 
 class App(Appearance):
     def __init__(self):
+        i18n.load(DATA)
         enable_dpi()
         self.window = tk.Tk()
         self.scale = max(1, round(self.window.winfo_fpixels("1i") / 96, 2))
         if sys.platform == 'darwin':
             self.window.createcommand('tk::mac::Quit', self.close)
             self.window.bind('<Command-f>', lambda _: self.filter_entry.focus_set())
-        self.window.title('Obliviate — мои сообщения')
+        self.window.title(tr('Obliviate — мои сообщения'))
         self.window.geometry(f'{round(740*self.scale)}x{round(480*self.scale)}')
         self.window.minsize(round(520*self.scale), round(380*self.scale))
         self.window.protocol('WM_DELETE_WINDOW', self.close)
@@ -183,7 +186,7 @@ class App(Appearance):
         self.window.after(100, self.progress)
         top = ttk.Frame(self.window, padding=(10, 8, 10, 4))
         top.pack(fill='x')
-        self.status = tk.StringVar(value='Проверка авторизации…')
+        self.status = tk.StringVar(value=tr('Проверка авторизации…'))
         header = ttk.Frame(top)
         header.pack(fill='x')
         self.brand = ttk.Label(header, text=' Obliviate', font=('Georgia', 15, 'bold', 'italic'))
@@ -191,42 +194,43 @@ class App(Appearance):
         controls = ttk.Frame(header)
         controls.pack(side='left')
         self.buttons = []
-        for title, command in [('Войти', self.login), ('Импорт сессии', self.import_session), ('Найти сообщения', self.toggle_scan), ('Удалить выбранные', self.delete)]:
+        for title, command in [(tr('Войти'), self.login), (tr('Импорт сессии'), self.import_session), (tr('Найти сообщения'), self.toggle_scan), (tr('Удалить выбранные'), self.delete)]:
             button = ttk.Button(controls, text=title, command=command)
             button.pack(side='left', padx=2)
             self.buttons.append(button)
         self.buttons[2].state(['disabled'])
         self.buttons[3].state(['disabled'])
-        self.more = ttk.Menubutton(header, text='Ещё')
+        self.more = ttk.Menubutton(header, text=tr('Ещё'))
         self.menu = tk.Menu(self.more, tearoff=False)
         self.more.configure(menu=self.menu)
-        for label, command in [('Фильтр сообщений…', self.set_filter), ('Добавить чат…', self.add_group),
-                               ('Результаты удаления…', self.retry_deletions)]:
+        for label, command in [(tr('Фильтр сообщений…'), self.set_filter), (tr('Добавить чат…'), self.add_group),
+                               (tr('Результаты удаления…'), self.retry_deletions)]:
             self.menu.add_command(label=label, command=command)
         self.more.pack(side='left', padx=2)
         search_row = ttk.Frame(top)
         search_row.pack(fill='x', pady=(4, 0))
-        ttk.Label(search_row, text='Поиск').pack(side='left', padx=(0, 6))
+        self.search_label = ttk.Label(search_row, text=tr('Поиск'))
+        self.search_label.pack(side='left', padx=(0, 6))
         self.filter_text = tk.StringVar()
         self.filter_entry = ttk.Entry(search_row, textvariable=self.filter_text)
-        self.filter_button = ttk.Button(search_row, text='Фильтры', command=self.set_filter)
+        self.filter_button = ttk.Button(search_row, text=tr('Фильтры'), command=self.set_filter)
         self.filter_button.pack(side='right', padx=(5,0))
-        self.reset_filter = ttk.Button(search_row, text='Сбросить', command=self.reset_filters)
+        self.reset_filter = ttk.Button(search_row, text=tr('Сбросить'), command=self.reset_filters)
         self.filter_entry.pack(side='left', fill='x', expand=True)
         self.filter_entry.bind('<Escape>', lambda _: self.filter_text.set(''))
         self.window.bind('<Control-f>', lambda _: self.filter_entry.focus_set())
-        self.summary = ttk.Label(top, text='Найдено: 0 сообщений', font=(UI_FONT, 10, 'bold'))
+        self.summary = ttk.Label(top, text=tr('Найдено: 0 сообщений'), font=(UI_FONT, 10, 'bold'))
         self.summary.pack(anchor='w', pady=(2, 0))
         self.summary.bind('<Button-1>', lambda _: self.show_details())
         self.activity_bar = ttk.Progressbar(top, mode='indeterminate', length=150)
         self.activity_bar.pack(fill='x', pady=(2, 0))
-        self.activity_text = tk.StringVar(value='Проверка авторизации…')
+        self.activity_text = tk.StringVar(value=tr('Проверка авторизации…'))
         activity_label = ttk.Label(top, textvariable=self.activity_text, wraplength=680)
         activity_label.pack(anchor='w', fill='x')
         activity_label.configure(cursor='hand2')
         activity_label.bind('<Button-1>', lambda _: self.show_details())
         activity_label.bind('<Configure>', lambda event: activity_label.configure(wraplength=max(100, event.width)))
-        self.menu.add_command(label='Ход поиска…', command=self.show_details)
+        self.menu.add_command(label=tr('Ход поиска…'), command=self.show_details)
         content = ttk.Frame(self.window, padding=(10, 2, 10, 8))
         content.pack(fill='both', expand=True)
         content.columnconfigure(0, weight=1)
@@ -248,13 +252,13 @@ class App(Appearance):
         table_panel.columnconfigure(0, weight=1)
         table_panel.rowconfigure(0, weight=1)
         self.tree = ttk.Treeview(table_panel, columns=('kind', 'count', 'first', 'last', 'skip'), selectmode='browse', show='tree headings', height=4)
-        self.tree.heading('#0', text='Чат / группа')
-        for key, title, width in [('kind','Тип',70),('count','Сообщений',85),('first','Первое',95),('last','Последнее',95)]:
+        self.tree.heading('#0', text=tr('Чат / группа'))
+        for key, title, width in [('kind',tr('Тип'),70),('count',tr('Сообщений'),85),('first',tr('Первое'),95),('last',tr('Последнее'),95)]:
             self.tree.heading(key, text=title)
             self.tree.column(key, width=round(width*self.scale), minwidth=45)
         self.tree.column('#0', width=round(190*self.scale), minwidth=100)
         self.tree.column('count', width=round(105*self.scale), anchor='center', stretch=False)
-        self.tree.heading('skip', text='Поиск в группе')
+        self.tree.heading('skip', text=tr('Поиск в группе'))
         self.tree.column('skip', width=round(135*self.scale), anchor='center', stretch=False)
         self.tree.grid(row=0, column=0, sticky='nsew')
         table_scroll = ttk.Scrollbar(table_panel, orient='vertical', command=self.tree.yview)
@@ -275,7 +279,8 @@ class App(Appearance):
         preview_panel.grid(row=2, column=0, sticky='nsew')
         preview_panel.columnconfigure(0, weight=1)
         preview_panel.rowconfigure(1, weight=1)
-        ttk.Label(preview_panel, text='Ваши сообщения · отметьте нужные для удаления', font=(UI_FONT, 9, 'bold')).grid(row=0, column=0, sticky='w')
+        self.preview_label = ttk.Label(preview_panel, text=tr('Ваши сообщения · отметьте нужные для удаления'), font=(UI_FONT, 9, 'bold'))
+        self.preview_label.grid(row=0, column=0, sticky='w')
         self.details = tk.Text(preview_panel, height=2, wrap='word', state='disabled', font=(UI_FONT, 9))
         self.details.grid(row=1, column=0, sticky='nsew')
         preview_scroll = ttk.Scrollbar(preview_panel, orient='vertical', command=self.details.yview)
@@ -284,13 +289,61 @@ class App(Appearance):
         ttk.Label(self.window, textvariable=self.status, padding=(10, 2, 10, 4)).pack(side='bottom', fill='x', before=content)
         self.setup_style(DATA)
         self.menu.add_separator()
-        self.menu.add_command(label='Выйти', command=self.logout)
+        self.menu.add_command(label=i18n.alternative(), command=self.switch_language)
+        self.menu.add_command(label=tr('Выйти'), command=self.logout)
         self.filter_text.trace_add('write', lambda *_: self.apply_filter())
         self.signin = None
         if not api_id or not api_hash:
             self.login('api')
         else:
             self.run(self.check, self.checked)
+
+    def switch_language(self):
+        if self.busy and not self.scanning:
+            return
+        try:
+            i18n.switch(DATA)
+        except OSError:
+            messagebox.showwarning('Obliviate', tr('Не удалось сохранить язык'), parent=self.window)
+            return
+        self.window.title(tr('Obliviate — мои сообщения'))
+        self.more.configure(text=tr('Ещё'))
+        self.search_label.configure(text=tr('Поиск'))
+        self.reset_filter.configure(text=tr('Сбросить'))
+        self.preview_label.configure(text=tr('Ваши сообщения · отметьте нужные для удаления'))
+        for button, title in zip(self.buttons, ('Войти', 'Импорт сессии', 'Найти сообщения', 'Удалить выбранные')):
+            button.configure(text=tr(title))
+        for column, title in zip(('#0', 'kind', 'count', 'first', 'last', 'skip'),
+                                 ('Чат / группа', 'Тип', 'Сообщений', 'Первое', 'Последнее', 'Поиск в группе')):
+            self.tree.heading(column, text=tr(title))
+        labels = iter(('Фильтр сообщений…', 'Добавить чат…', 'Результаты удаления…', 'Ход поиска…',
+                       'Тёмная тема', i18n.alternative(), 'Выйти'))
+        for index in range(self.menu.index('end') + 1):
+            if self.menu.type(index) in ('command', 'checkbutton'):
+                self.menu.entryconfigure(index, label=tr(next(labels)))
+        if self.signin:
+            form = self.signin
+            if form.stage == 'api':
+                form.remember()
+            if form.stage == 'phone':
+                form.phone = form.inputs[0].get()
+            form.show(form.stage)
+        self.status.set('')
+        self.activity_text.set('')
+        self.update_filter_label()
+        self.preview_snapshot = None
+        self.apply_filter()
+        self.refresh_controls()
+        if self.state and not self.scanning:
+            if self.state.data['stage'] == 'complete':
+                self.show_scan_summary()
+            else:
+                self.activity_text.set(tr('Поиск на паузе'))
+
+    def update_filter_label(self):
+        start, end, kind = self.message_filter
+        period = '–'.join(t.strftime('%d.%m.%y') if t else '…' for t in (start, end)) if start or end else ''
+        self.filter_button.configure(text=' '.join(filter(None, (tr(kind), period))) or tr('Фильтры'))
 
     def configure_api(self, number, secret):
         global api_id, api_hash
@@ -304,9 +357,9 @@ class App(Appearance):
             if isinstance(event, dict):
                 latest = event
             else:
-                self.waiting_for_left = event.startswith('Ожидание Telegram для поиска покинутых групп')
+                self.waiting_for_left = event.startswith(tr('Ожидание Telegram для поиска покинутых групп'))
                 if time.monotonic() >= self.delete_notice_until or self.waiting_for_left:
-                    self.status.set('При следующем запуске ожидание сохранится' if self.waiting_for_left else event)
+                    self.status.set(tr('При следующем запуске ожидание сохранится') if self.waiting_for_left else event)
                 self.last_activity = time.monotonic()
                 self.activity.append(f'{time.strftime("%H:%M:%S")}  {event}')
         if latest is not None and self.scanning: self.update_rows(latest)
@@ -322,11 +375,11 @@ class App(Appearance):
             remaining = max(data.get('left_wait_until', 0), data.get('wait_until', 0)) - time.time()
             elapsed = int(time.monotonic() - self.last_activity)
             if self.pause_event.is_set():
-                label = 'Сохраняем позицию…'
+                label = tr('Сохраняем позицию…')
             elif remaining > 0:
-                label = f'Ожидание Telegram · {format_wait(remaining)} · продолжим автоматически'
+                label = tr('Ожидание Telegram · {} · продолжим автоматически').format(format_wait(remaining))
             else:
-                label = f'{title}  ·  обновление {elapsed} с назад'
+                label = tr('{}  ·  обновление {} с назад').format(title, elapsed)
             self.activity_text.set(label)
         self.window.after(100, self.progress)
 
@@ -348,21 +401,21 @@ class App(Appearance):
                 if not self.closing: self.refresh_controls()
             except Exception as exc:
                 if self.signin:
-                    self.signin.error('Не удалось войти. Проверьте подключение и повторите попытку.')
+                    self.signin.error(tr('Не удалось войти. Проверьте подключение и повторите попытку.'))
                     return
                 self.logout_pending = False
-                self.status.set('Операция завершилась с ошибкой')
+                self.status.set(tr('Операция завершилась с ошибкой'))
                 self.scanning = False
                 self.activity_bar.stop()
-                self.activity_text.set('Поиск остановлен из-за ошибки')
+                self.activity_text.set(tr('Поиск остановлен из-за ошибки'))
                 self.refresh_controls()
                 explanations = {
-                    'ChannelPrivateError': 'Telegram не даёт доступ к этому чату.',
-                    'UsernameNotOccupiedError': 'Чат с таким именем не найден.',
-                    'FloodWaitError': 'Telegram просит подождать перед следующим запросом.',
+                    'ChannelPrivateError': tr('Telegram не даёт доступ к этому чату.'),
+                    'UsernameNotOccupiedError': tr('Чат с таким именем не найден.'),
+                    'FloodWaitError': tr('Telegram просит подождать перед следующим запросом.'),
                     'ValueError': str(exc),
                 }
-                messagebox.showerror('Операция не завершена', explanations.get(type(exc).__name__, f'Ошибка: {type(exc).__name__}'))
+                messagebox.showerror(tr('Операция не завершена'), explanations.get(type(exc).__name__, tr('Ошибка: {}').format(type(exc).__name__)))
         self.window.after(100, poll)
 
     async def with_client(self, action, session=None):
@@ -383,7 +436,7 @@ class App(Appearance):
     def checked(self, account):
         self.account = account
         print('authorized=' + str(bool(account)), flush=True)
-        self.status.set(f'Аккаунт: {account.first_name} ({account.id})' if account else 'Требуется вход')
+        self.status.set(tr('Аккаунт: {} ({})').format(account.first_name, account.id) if account else tr('Требуется вход'))
         if not account:
             self.buttons[2].pack_forget()
             self.buttons[3].pack_forget()
@@ -408,8 +461,8 @@ class App(Appearance):
         if self.state.data['stage'] == 'complete':
             self.show_scan_summary()
         elif self.state.data.get('manual_pause', False):
-            self.status.set('Поиск приостановлен. Результаты сохранены.')
-            self.activity_text.set('Поиск на паузе')
+            self.status.set(tr('Поиск приостановлен. Результаты сохранены.'))
+            self.activity_text.set(tr('Поиск на паузе'))
         else:
             self.scan()
 
@@ -421,14 +474,14 @@ class App(Appearance):
             self.menu.entryconfigure(index, state='disabled' if self.busy else 'normal')
         button = self.buttons[2]
         if self.scanning:
-            button.configure(text='Пауза')
+            button.configure(text=tr('Пауза'))
             button.state(['disabled'] if self.pause_event.is_set() else ['!disabled'])
         else:
-            label = 'Новый поиск' if self.state.data['stage'] == 'complete' else 'Продолжить поиск'
+            label = tr('Новый поиск') if self.state.data['stage'] == 'complete' else tr('Продолжить поиск')
             button.configure(text=label)
             button.state(['disabled'] if self.busy else ['!disabled'])
         count = sum(map(len, self.selection_snapshot().values()))
-        self.buttons[3].configure(text=f'Удалить ({count})' if count else 'Удалить выбранное')
+        self.buttons[3].configure(text=tr('Удалить ({})').format(count) if count else tr('Удалить выбранное'))
         self.buttons[3].state(['!disabled'] if count and (not self.busy or self.scanning and not self.pause_event.is_set()) else ['disabled'])
 
     def schedule_skip_layout(self, event=None):
@@ -451,7 +504,7 @@ class App(Appearance):
                 continue
             visible.add(key)
             restore = self.state and key in self.state.data.get('excluded', {})
-            label = 'Вернуть в поиск' if restore else 'Не искать'
+            label = tr('Вернуть в поиск') if restore else tr('Не искать')
             button = self.skip_buttons.get(key)
             if button is None:
                 button = ttk.Button(tree, cursor='hand2', command=lambda k=key: self.toggle_exclusion(k))
@@ -486,10 +539,10 @@ class App(Appearance):
         excluded = dict(self.state.data.get('excluded', {}))
         if key in excluded:
             del excluded[key]
-            notice = 'Группа вернётся при новом поиске.'
+            notice = tr('Группа вернётся при новом поиске.')
         else:
             excluded[key] = self.tree.item(key, 'text')
-            notice = 'Группа исключена из поиска. Найденные сообщения сохранены.'
+            notice = tr('Группа исключена из поиска. Найденные сообщения сохранены.')
         self.state.data['excluded'] = excluded
         if not self.scanning:
             self.state.save()
@@ -502,7 +555,7 @@ class App(Appearance):
 
     def reset_filters(self):
         self.message_filter = (None, None, None)
-        self.filter_button.configure(text='Фильтры')
+        self.filter_button.configure(text=tr('Фильтры'))
         self.reset_filter.pack_forget()
         self.apply_filter()
 
@@ -512,9 +565,7 @@ class App(Appearance):
             self.message_filter = dialog.result
             if any(dialog.result):
                 self.reset_filter.pack(side='right', before=self.filter_entry)
-                start, end, kind = dialog.result
-                period = '–'.join(t.strftime('%d.%m.%y') if t else '…' for t in (start,end)) if start or end else ''
-                self.filter_button.configure(text=' '.join(filter(None, (kind, period))))
+                self.update_filter_label()
             else:
                 self.reset_filters()
             self.apply_filter()
@@ -522,11 +573,11 @@ class App(Appearance):
                 self.enrich_kinds()
 
     def add_group(self):
-        value = simpledialog.askstring('Добавить группу', 'Ссылка t.me, @username или ID группы / канала:', parent=self.window)
+        value = simpledialog.askstring(tr('Добавить группу'), tr('Ссылка t.me, @username или ID группы / канала:'), parent=self.window)
         if not value: return
         try: reference = parse_chat_reference(value)
         except ValueError as exc:
-            messagebox.showwarning('Группа', str(exc))
+            messagebox.showwarning(tr('Группа'), str(exc))
             return
         async def resolve(client):
             entity = await client.get_entity(reference)
@@ -534,7 +585,7 @@ class App(Appearance):
                     (entity.megagroup or entity.gigagroup or entity.broadcast) and not getattr(entity, 'monoforum', False)):
                 from telethon import utils
                 return str(utils.get_peer_id(entity)), entity.title, isinstance(entity, types.Channel) and entity.broadcast
-            raise ValueError('Указанный адрес не является группой или каналом.')
+            raise ValueError(tr('Указанный адрес не является группой или каналом.'))
         def complete(result):
             key, title, channel = result
             data = self.state.data
@@ -557,7 +608,7 @@ class App(Appearance):
 
     def enrich_kinds(self):
         if self.busy or not self.state: return
-        self.status.set('Уточнение типов сообщений…')
+        self.status.set(tr('Уточнение типов сообщений…'))
         async def enrich(client):
             account = await client.get_me()
             if account.id != self.account.id: raise RuntimeError('account_changed')
@@ -580,7 +631,7 @@ class App(Appearance):
             return updated
         def complete(count):
             self.apply_filter()
-            self.status.set(f'Типы уточнены: {count}. Недоступные сообщения остаются неизвестными.')
+            self.status.set(tr('Типы уточнены: {}. Недоступные сообщения остаются неизвестными.').format(count))
         self.run(lambda: asyncio.run(self.with_client(enrich)), complete)
 
     def photo(self, key, mid):
@@ -592,7 +643,7 @@ class App(Appearance):
         self.show_photo(key, mid)
 
     def show_photo(self, key, mid, resume=False):
-        self.status.set('Загрузка миниатюры…')
+        self.status.set(tr('Загрузка миниатюры…'))
         async def load(client):
             account = await client.get_me()
             if account.id != self.account.id: raise RuntimeError('account_changed')
@@ -603,18 +654,18 @@ class App(Appearance):
             except (errors.RPCError, ValueError, OSError) as exc: return None, exc
         def complete(result):
             image, exc = result
-            if exc: messagebox.showwarning('Фото', 'Не удалось загрузить миниатюру.')
+            if exc: messagebox.showwarning(tr('Фото'), tr('Не удалось загрузить миниатюру.'))
             else:
                 from PIL import ImageTk
                 win = tk.Toplevel(self.window)
-                win.title('Фото')
+                win.title(tr('Фото'))
                 win.transient(self.window)
                 picture = ImageTk.PhotoImage(image, master=win)
                 label = ttk.Label(win, image=picture)
                 label.image = picture
                 label.pack(padx=8, pady=8)
-                ttk.Button(win, text='Закрыть', command=win.destroy).pack(pady=(0, 8))
-            self.status.set('Просмотр фото завершён.')
+                ttk.Button(win, text=tr('Закрыть'), command=win.destroy).pack(pady=(0, 8))
+            self.status.set(tr('Просмотр фото завершён.'))
             if resume: self.scan()
         self.run(work, complete)
 
@@ -622,19 +673,19 @@ class App(Appearance):
         from tkinter import filedialog
         if self.account or self.busy or not self.signin:
             return
-        path = filedialog.askopenfilename(parent=self.window, title='Выберите свою сессию Telethon',
+        path = filedialog.askopenfilename(parent=self.window, title=tr('Выберите свою сессию Telethon'),
                                           filetypes=[('Telethon session', '*.session')])
         if not path:
             return
         source = Path(path).resolve()
         if source == (DATA / 'cleaner.session').resolve():
-            return self.signin.error('Выберите другой файл сессии.')
+            return self.signin.error(tr('Выберите другой файл сессии.'))
         try:
             with closing(sqlite3.connect(source.as_uri() + '?mode=ro', uri=True, timeout=1)) as db:
                 if not db.execute('SELECT 1 FROM sessions WHERE length(auth_key)=256').fetchone():
-                    return self.signin.error('В файле нет ключа авторизации Telethon.')
+                    return self.signin.error(tr('В файле нет ключа авторизации Telethon.'))
         except sqlite3.Error:
-            return self.signin.error('Файл занят или не является сессией Telethon.')
+            return self.signin.error(tr('Файл занят или не является сессией Telethon.'))
         self.signin.source = source
         if self.signin.stage == 'api':
             self.signin.remember()
@@ -658,11 +709,11 @@ class App(Appearance):
         def done(result):
             account, status = result
             if status == 'active':
-                self.signin.error('Здесь уже есть активная сессия. Для другого аккаунта используйте новую папку.')
+                self.signin.error(tr('Здесь уже есть активная сессия. Для другого аккаунта используйте новую папку.'))
             elif account:
                 self.checked(account)
             else:
-                self.signin.error('Сессия недействительна. Выберите другой файл или войдите по номеру.')
+                self.signin.error(tr('Сессия недействительна. Выберите другой файл или войдите по номеру.'))
         self.run(copy, done)
 
     def login(self, stage='phone'):
@@ -691,31 +742,30 @@ class App(Appearance):
         error = result.get('error')
         if error in ('no_active_flow', 'code_expired', 'bad_stage'):
             self.signin.show('phone')
-            return self.signin.error('Срок входа истёк. Запросите новый код.')
+            return self.signin.error(tr('Срок входа истёк. Запросите новый код.'))
         if error == 'ApiIdInvalidError':
             self.signin.show('api')
         self.signin.error({
-            'ApiIdInvalidError': 'Проверьте оба значения на my.telegram.org/apps.',
-            'PhoneNumberInvalidError': 'Telegram не распознал номер. Проверьте код страны.',
-            'code_invalid': 'Неверный код. Введите последний полученный код.',
-            'password_invalid': 'Неверный облачный пароль. Попробуйте ещё раз.',
-            'phone_number_flood': 'Слишком много запросов. Попробуйте позже.',
-            'phone_number_banned': 'Telegram заблокировал этот номер.',
-            'flood_wait': f"Telegram просит подождать {result.get('wait_sec', 0)} с.",
-        }.get(error, 'Не удалось войти. Проверьте подключение и данные входа.'))
+            'ApiIdInvalidError': tr('Проверьте оба значения на my.telegram.org/apps.'),
+            'PhoneNumberInvalidError': tr('Telegram не распознал номер. Проверьте код страны.'),
+            'code_invalid': tr('Неверный код. Введите последний полученный код.'),
+            'password_invalid': tr('Неверный облачный пароль. Попробуйте ещё раз.'),
+            'phone_number_flood': tr('Слишком много запросов. Попробуйте позже.'),
+            'phone_number_banned': tr('Telegram заблокировал этот номер.'),
+            'flood_wait': tr('Telegram просит подождать {} с.').format(result.get('wait_sec', 0)),
+        }.get(error, tr('Не удалось войти. Проверьте подключение и данные входа.')))
 
     def pause(self, manual=True):
         if manual: self.manual_pause_requested = True
         self.pause_event.set()
         self.refresh_controls()
-        self.status.set('Сохранение позиции…')
+        self.status.set(tr('Сохранение позиции…'))
 
     def logout(self):
         if not self.account or self.logout_pending or (self.busy and not self.scanning) or self.pause_event.is_set() and self.scanning:
             return
-        if not messagebox.askyesno('Выйти из Obliviate?',
-                'Завершить эту сессию Telegram и удалить ключи, настройки и результаты поиска из этого профиля?\n\n'
-                'Сообщения в Telegram останутся. Если сессия импортирована, её копии тоже перестанут работать.',
+        if not messagebox.askyesno(tr('Выйти из Obliviate?'),
+                tr('Завершить эту сессию Telegram и удалить ключи, настройки и результаты поиска из этого профиля?\n\nСообщения в Telegram останутся. Если сессия импортирована, её копии тоже перестанут работать.'),
                 default='no', parent=self.window):
             return
         if self.scanning:
@@ -726,7 +776,7 @@ class App(Appearance):
 
     def finish_logout(self):
         self.logout_pending = False
-        self.status.set('Завершаем сеанс Telegram…')
+        self.status.set(tr('Завершаем сеанс Telegram…'))
         async def revoke(client):
             me = await client.get_me()
             if not me or me.id != self.account.id:
@@ -741,13 +791,13 @@ class App(Appearance):
 
         def done(ok):
             if not ok:
-                self.status.set('Выход не подтверждён. Данные сохранены.')
-                messagebox.showwarning('Выйти', 'Telegram не подтвердил выход. Проверьте подключение и повторите попытку.')
+                self.status.set(tr('Выход не подтверждён. Данные сохранены.'))
+                messagebox.showwarning(tr('Выйти'), tr('Telegram не подтвердил выход. Проверьте подключение и повторите попытку.'))
                 return
             try:
                 vault.cleanup(DATA, forget=True)
             except Exception:
-                messagebox.showwarning('Выход', 'Сессия завершена. Не все локальные файлы удалось удалить. Проверьте папку профиля.')
+                messagebox.showwarning(tr('Выход'), tr('Сессия завершена. Не все локальные файлы удалось удалить. Проверьте папку профиля.'))
             self.closing = True
             self.window.destroy()
         self.run(work, done)
@@ -782,9 +832,9 @@ class App(Appearance):
         self.waiting_for_left = False
         self.activity_bar.configure(mode='indeterminate', maximum=100)
         self.activity_bar.start(40)
-        self.activity_text.set('Поиск запущен')
+        self.activity_text.set(tr('Поиск запущен'))
         self.scanning = True
-        self.status.set('Поиск во всех доступных группах…')
+        self.status.set(tr('Поиск во всех доступных группах…'))
         async def search(client):
             client.metrics_state = self.state
             cached_ids = client.session.cached_ids()
@@ -830,21 +880,21 @@ class App(Appearance):
         self.selected_messages.intersection_update(allowed)
         total = sum(len(messages) for _, messages in self.rows.values())
         matches = sum(len(messages) for _, messages in visible.values())
-        summary = f'Найдено: {total} сообщений · {len(self.rows)} чатов'
-        if query or any(self.message_filter): summary += f' · показано: {matches}'
+        summary = tr('Найдено: {} сообщений · {} чатов').format(total, len(self.rows))
+        if query or any(self.message_filter): summary += tr(' · показано: {}').format(matches)
         self.summary.configure(text=summary)
         excluded = self.state.data.get('excluded', {}) if self.state else {}
         if excluded:
-            self.summary.configure(text=summary + f' · исключено групп: {len(excluded)}')
+            self.summary.configure(text=summary + tr(' · исключено групп: {}').format(len(excluded)))
         inactive = {k: v for k, v in excluded.items() if k not in visible and not query and not any(self.message_filter)}
         for key in self.tree.get_children():
             if key not in visible and key not in inactive: self.tree.delete(key)
         for key, name in inactive.items():
-            values = ('Группа', 0, '', '', '')
+            values = (tr('Группа'), 0, '', '', '')
             if self.tree.exists(key): self.tree.item(key, text=name, values=values)
             else: self.tree.insert('', 'end', iid=key, text=name, values=values)
         for key, (name, messages) in visible.items():
-            values = ('Группа', len(messages), min(m[1] for m in messages).date(), max(m[1] for m in messages).date(), '')
+            values = (tr('Группа'), len(messages), min(m[1] for m in messages).date(), max(m[1] for m in messages).date(), '')
             if self.tree.exists(key): self.tree.item(key, text=name, values=values)
             else: self.tree.insert('', 'end', iid=key, text=name, values=values)
         if query and visible and not self.tree.selection():
@@ -871,10 +921,10 @@ class App(Appearance):
     def scanned(self, result):
         self.scanning = False
         self.activity_bar.stop()
-        self.activity_text.set('Поиск на паузе' if result is None else 'Поиск завершён')
+        self.activity_text.set(tr('Поиск на паузе') if result is None else tr('Поиск завершён'))
         self.update_rows(self.state.rows())
         if result is None:
-            self.status.set('Поиск приостановлен. Позиция сохранена.')
+            self.status.set(tr('Поиск приостановлен. Позиция сохранена.'))
             self.refresh_controls()
         else:
             _, skipped = result
@@ -904,8 +954,7 @@ class App(Appearance):
         groups = len(data.get('group_done', []))
         channels = len(data.get('channel_done', []))
         threads = stats.get('skipped_threads', 0) + stats.get('scanned_threads', 0)
-        return (f'группы {groups}/{len(data.get("groups", {}))} · '
-                f'каналы {channels}/{len(data.get("fallback", []))} · обработано веток {threads:,}'.replace(',', ' '))
+        return (tr('группы {}/{} · каналы {}/{} · обработано веток {:,}').format(groups, len(data.get('groups', {})), channels, len(data.get('fallback', [])), threads).replace(',', ' '))
 
     def show_scan_summary(self):
         data = self.state.data
@@ -914,11 +963,11 @@ class App(Appearance):
         unavailable = data.get('coverage_stats', {}).get('unavailable_threads', 0)
         errors_count = len(data.get('errors', []))
         self.activity_bar.configure(mode='determinate', maximum=1, value=1)
-        self.activity_text.set(f'Готово · {self.scan_counts()}')
+        self.activity_text.set(tr('Готово · {}').format(self.scan_counts()))
         if data.get('left_discovery_error'):
-            self.status.set('Покинутые группы проверить не удалось. Для повтора начните новый поиск.')
+            self.status.set(tr('Покинутые группы проверить не удалось. Для повтора начните новый поиск.'))
         else:
-            self.status.set(f'Ошибок запросов: {errors_count} · закрытых веток: {unavailable}' if errors_count or unavailable else 'Отметьте нужные сообщения.')
+            self.status.set(tr('Ошибок запросов: {} · закрытых веток: {}').format(errors_count, unavailable) if errors_count or unavailable else tr('Отметьте нужные сообщения.'))
 
     def add_action(self, text, tag, callback):
         self.details.insert('end', text, tag)
@@ -962,14 +1011,14 @@ class App(Appearance):
         for tag in self.details.tag_names():
             if tag.startswith('action-'): self.details.tag_delete(tag)
         if not self.visible_rows and (self.filter_text.get().strip() or any(self.message_filter)):
-            self.details.insert('end', 'Совпадений нет. Измените поисковый запрос.')
+            self.details.insert('end', tr('Совпадений нет. Измените поисковый запрос.'))
         elif not keys:
-            self.details.insert('end', 'Выберите чат в таблице, затем отметьте нужные сообщения.')
+            self.details.insert('end', tr('Выберите чат в таблице, затем отметьте нужные сообщения.'))
         for key, (name, count, items) in pages.items():
             messages = self.visible_rows[key][1]
             self.details.insert('end', name + '  ·  ')
             all_selected = all((key, mid) in self.selected_messages for mid, _, _ in messages)
-            self.add_action('Снять все' if all_selected else 'Отметить все', f'action-all-{key}', lambda k=key: self.toggle_all_messages(k))
+            self.add_action(tr('Снять все') if all_selected else tr('Отметить все'), f'action-all-{key}', lambda k=key: self.toggle_all_messages(k))
             self.details.insert('end', '\n')
             limit = len(items)
             for mid, date, body, kind, link in items:
@@ -978,17 +1027,18 @@ class App(Appearance):
                 tag = f'action-check-{key}-{mid}'
                 self.add_action('☑' if checked else '☐', tag, lambda k=key, m=mid: self.toggle_message(k, m))
                 self.details.tag_configure(tag, underline=False, font=(SYMBOL_FONT, 12))
-                self.details.insert('end', f'  {date:%Y-%m-%d %H:%M}  {body}\n')
-                self.add_action('Редактировать', f'action-edit-{key}-{mid}', lambda k=key, m=mid, t=body: self.edit(k, m, t))
+                display = tr('[медиа]') if body == '[медиа]' else body
+                self.details.insert('end', f'  {date:%Y-%m-%d %H:%M}  {display}\n')
+                self.add_action(tr('Редактировать'), f'action-edit-{key}-{mid}', lambda k=key, m=mid, t=body: self.edit(k, m, t))
                 if kind == 'Фото' or (not kind and body == '[медиа]'):
                     self.details.insert('end', '  ·  ')
-                    self.add_action('Фото', f'action-photo-{key}-{mid}', lambda k=key, m=mid: self.photo(k, m))
+                    self.add_action(tr('Фото'), f'action-photo-{key}-{mid}', lambda k=key, m=mid: self.photo(k, m))
                 if link:
                     self.details.insert('end', '  ·  ')
                     self.add_action(link, f'action-link-{key}-{mid}', lambda url=link: webbrowser.open(url, new=2))
                 self.details.insert('end', '\n\n')
             if len(messages) > limit:
-                self.add_action(f'Показать ещё {min(100, len(messages)-limit)}', f'action-more-{key}', lambda k=key: self.show_more(k))
+                self.add_action(tr('Показать ещё {}').format(min(100, len(messages) - limit)), f'action-more-{key}', lambda k=key: self.show_more(k))
                 self.details.insert('end', '\n')
         self.details.configure(state='disabled')
         self.preview_snapshot = snapshot
@@ -1012,7 +1062,7 @@ class App(Appearance):
         if dialog.result is None or dialog.result == original: return
         text = dialog.result
         if not text.strip():
-            messagebox.showinfo('Редактирование', 'Введите новый текст сообщения.')
+            messagebox.showinfo(tr('Редактирование'), tr('Введите новый текст сообщения.'))
             return
         if self.scanning:
             self.pending_edit = (key, mid, original, text)
@@ -1021,14 +1071,14 @@ class App(Appearance):
             self.perform_edit(key, mid, original, text)
 
     def perform_edit(self, key, mid, original, text, resume=False):
-        self.status.set('Сохранение сообщения…')
+        self.status.set(tr('Сохранение сообщения…'))
         async def change(client):
             me = await client.get_me()
             if me.id != self.account.id: raise RuntimeError('account_changed')
             entity = await client.get_entity(int(key))
             msg = await client.get_messages(entity, ids=mid)
             if not isinstance(msg, types.Message) or msg.sender_id != me.id or msg.chat_id != int(key):
-                raise ValueError('Сообщение недоступно или принадлежит другому автору.')
+                raise ValueError(tr('Сообщение недоступно или принадлежит другому автору.'))
             if (msg.message or '') != original:
                 self.state.data['rows'][key]['messages'][str(mid)][1] = msg.message or '[медиа]'
                 self.state.save()
@@ -1046,14 +1096,14 @@ class App(Appearance):
             status, exc = result
             self.update_rows(self.state.rows())
             if exc:
-                explanations = {'MessageEditTimeExpiredError': 'Telegram больше не разрешает редактировать это сообщение.',
-                                'MessageAuthorRequiredError': 'Telegram не разрешает редактировать сообщение от этого аккаунта.',
-                                'ChatWriteForbiddenError': 'В этом чате запрещено писать и редактировать сообщения.'}
-                messagebox.showwarning('Редактирование', explanations.get(type(exc).__name__, f'Не удалось сохранить сообщение: {type(exc).__name__}'))
+                explanations = {'MessageEditTimeExpiredError': tr('Telegram больше не разрешает редактировать это сообщение.'),
+                                'MessageAuthorRequiredError': tr('Telegram не разрешает редактировать сообщение от этого аккаунта.'),
+                                'ChatWriteForbiddenError': tr('В этом чате запрещено писать и редактировать сообщения.')}
+                messagebox.showwarning(tr('Редактирование'), explanations.get(type(exc).__name__, tr('Не удалось сохранить сообщение: {}').format(type(exc).__name__)))
             elif status == 'changed':
-                messagebox.showinfo('Редактирование', 'Текст уже изменился в Telegram. Проверьте обновлённое сообщение и повторите редактирование.')
+                messagebox.showinfo(tr('Редактирование'), tr('Текст уже изменился в Telegram. Проверьте обновлённое сообщение и повторите редактирование.'))
             else:
-                self.status.set('Сообщение изменено в Telegram.')
+                self.status.set(tr('Сообщение изменено в Telegram.'))
             if resume: self.scan()
         self.run(work, complete)
         self.refresh_controls()
@@ -1061,38 +1111,34 @@ class App(Appearance):
     def retry_deletions(self):
         report = self.state.data.get('deletion_report', {})
         if not report:
-            messagebox.showinfo('Отчёт удаления', 'Удалений пока не было.')
+            messagebox.showinfo(tr('Отчёт удаления'), tr('Удалений пока не было.'))
             return
         counts = report_counts(report)
         snapshot = retry_snapshot(report)
         description = self.report_text(counts)
         if snapshot:
-            if messagebox.askyesno('Отчёт удаления', description + '\n\nПовторить неудачные операции?'):
+            if messagebox.askyesno(tr('Отчёт удаления'), description + tr('\n\nПовторить неудачные операции?')):
                 self.delete(snapshot, confirmed=True, retry=True)
-        else: messagebox.showinfo('Отчёт удаления', description)
+        else: messagebox.showinfo(tr('Отчёт удаления'), description)
 
     @staticmethod
     def report_text(counts):
-        return (f'Удалено: {counts.get("deleted", 0)}\n'
-                f'Уже отсутствуют: {counts.get("absent", 0)}\n'
-                f'Ошибки: {counts.get("failed", 0)}\n'
-                f'Ожидают: {counts.get("pending", 0)}\n'
-                f'Другой автор: {counts.get("foreign", 0)}')
+        return (tr('Удалено: {}\nУже отсутствуют: {}\nОшибки: {}\nОжидают: {}\nДругой автор: {}').format(counts.get('deleted', 0), counts.get('absent', 0), counts.get('failed', 0), counts.get('pending', 0), counts.get('foreign', 0)))
 
     def delete(self, snapshot=None, confirmed=False, retry=False, resume=False):
         if snapshot is None:
             snapshot = self.selection_snapshot()
         if not snapshot or not self.account or self.pending_edit or self.pending_delete: return
         count = sum(map(len, snapshot.values()))
-        if not confirmed and not messagebox.askyesno('Удаление для всех', f'Безвозвратно удалить {count} ваших сообщений в {len(snapshot)} группах?'): return
+        if not confirmed and not messagebox.askyesno(tr('Удаление для всех'), tr('Безвозвратно удалить {} ваших сообщений в {} группах?').format(count, len(snapshot))): return
         if self.scanning:
             self.pending_delete = snapshot
             self.pending_retry = retry
             self.pause(manual=False)
             return
         self.delete_notice_until = 0
-        self.status.set('Удаление…')
-        self.activity_text.set('Удаляем сообщения · затем продолжим поиск' if resume else 'Удаляем сообщения…')
+        self.status.set(tr('Удаление…'))
+        self.activity_text.set(tr('Удаляем сообщения · затем продолжим поиск') if resume else tr('Удаляем сообщения…'))
         async def remove(client):
             return await delete_selected(client, self.state, snapshot, self.events.put, retry=retry)
         def work():
@@ -1103,17 +1149,17 @@ class App(Appearance):
         def complete(counts):
             self.update_rows(self.state.rows())
             if counts is None:
-                notice = 'Удаление прервано. Проверьте результат в Telegram.'
+                notice = tr('Удаление прервано. Проверьте результат в Telegram.')
             else:
-                notice = f"Удалено сообщений: {counts.get('deleted', 0)}"
+                notice = tr('Удалено сообщений: {}').format(counts.get('deleted', 0))
                 if any(counts.get(k) for k in ('failed', 'foreign', 'pending', 'absent')):
-                    notice += ' · Подробности в «Ещё → Результаты удаления»'
+                    notice += tr(' · Подробности в «Ещё → Результаты удаления»')
             if resume and self.state.data['stage'] != 'complete' and not self.closing:
                 self.scan()
                 if self.scanning:
-                    notice += ' · Поиск продолжается'
+                    notice += tr(' · Поиск продолжается')
             else:
-                self.activity_text.set('Поиск завершён' if self.state.data['stage'] == 'complete' else 'Поиск на паузе')
+                self.activity_text.set(tr('Поиск завершён') if self.state.data['stage'] == 'complete' else tr('Поиск на паузе'))
             self.delete_notice_until = time.monotonic() + 8
             self.status.set(notice)
         self.run(work, complete)
@@ -1128,9 +1174,9 @@ if __name__ == '__main__':
         profile_handle = initialize()
     except Exception:
         if sys.platform == 'darwin':
-            messagebox.showerror('Obliviate', 'Не удалось открыть защищённый профиль. Закройте другие копии Obliviate и проверьте доступ к связке ключей macOS. Не удаляйте файлы профиля.')
+            messagebox.showerror('Obliviate', tr('Не удалось открыть защищённый профиль. Закройте другие копии Obliviate и проверьте доступ к связке ключей macOS. Не удаляйте файлы профиля.'))
             raise SystemExit(1)
-        messagebox.showerror('Obliviate', 'Не удалось открыть защищённый профиль. Закройте другие копии Obliviate и проверьте, что вошли под тем же пользователем Windows. Не удаляйте файлы профиля.')
+        messagebox.showerror('Obliviate', tr('Не удалось открыть защищённый профиль. Закройте другие копии Obliviate и проверьте, что вошли под тем же пользователем Windows. Не удаляйте файлы профиля.'))
         raise SystemExit(1)
     try:
         App().window.mainloop()

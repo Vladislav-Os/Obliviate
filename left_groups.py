@@ -1,3 +1,4 @@
+from i18n import tr
 """Discovery of left groups using Telegram's official Takeout API."""
 import asyncio
 import time
@@ -18,10 +19,10 @@ async def discover_with_wait(client, state, progress, discover=None,
     while True:
         while data.get('left_wait_until', 0) > clock():
             remaining = data['left_wait_until'] - clock()
-            progress(f'Ожидание Telegram для поиска покинутых групп · осталось {format_wait(remaining)}')
+            progress(tr('Ожидание Telegram для поиска покинутых групп · осталось {}').format(format_wait(remaining)))
             await sleep(min(15, remaining))
         if data.pop('left_wait_until', None) is not None: state.save()
-        progress('Проверка покинутых групп и каналов…')
+        progress(tr('Проверка покинутых групп и каналов…'))
         try:
             return await discover(client)
         except (errors.TakeoutInitDelayError, errors.FloodWaitError) as exc:
@@ -73,7 +74,7 @@ async def _discover(client):
             chats = result.chats
             if not chats: break
             signature = tuple(chat.id for chat in chats)
-            if signature in seen_pages: raise ValueError('Telegram повторил страницу списка.')
+            if signature in seen_pages: raise ValueError(tr('Telegram повторил страницу списка.'))
             seen_pages.add(signature)
             for chat in chats:
                 if isinstance(chat, types.Channel) and (chat.megagroup or chat.gigagroup or chat.broadcast) and not getattr(chat, 'monoforum', False):

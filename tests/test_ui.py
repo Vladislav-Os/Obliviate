@@ -30,7 +30,7 @@ class CompactUITest(unittest.TestCase):
                 app.apply_filter()
                 self.assertEqual(len(app.visible_rows['-10'][1]), 1)
                 app.window.update()
-                self.assertIn('Фото', app.details.get('1.0', 'end'))
+                self.assertIn(main.tr('Фото'), app.details.get('1.0', 'end'))
                 app.toggle_message('-10', 2)
                 for dark in (True, False):
                     app.dark.set(dark)

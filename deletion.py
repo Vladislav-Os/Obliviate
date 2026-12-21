@@ -1,3 +1,4 @@
+from i18n import tr
 """Delete only verified own messages and persist per-message outcomes."""
 import asyncio
 from telethon import errors, types
@@ -35,7 +36,7 @@ async def delete_selected(client, state, snapshot, progress=lambda _: None, retr
             batch_ids = [mid for mid in ids[start:start+50] if str(mid) in entries
                          and entries[str(mid)]['status'] in ('pending', 'failed')]
             if not batch_ids: continue
-            progress(f'Удаление · {sum(report_counts(report).get(s, 0) for s in ("deleted", "absent", "failed", "foreign"))}/{sum(len(v) for v in report.values())}')
+            progress(tr('Удаление · {}/{}').format(sum((report_counts(report).get(s, 0) for s in ('deleted', 'absent', 'failed', 'foreign'))), sum((len(v) for v in report.values()))))
             try:
                 peer = await client.get_entity(int(key))
                 messages = await client.get_messages(peer, ids=batch_ids)
@@ -53,7 +54,7 @@ async def delete_selected(client, state, snapshot, progress=lambda _: None, retr
             except errors.FloodWaitError as exc:
                 # Preserve pending IDs and respect the server's requested delay.
                 state.save()
-                progress(f'Ожидание Telegram: {exc.seconds} сек.')
+                progress(tr('Ожидание Telegram: {} сек.').format(exc.seconds))
                 await asyncio.sleep(exc.seconds + 1)
                 for mid in batch_ids:
                     if entries[str(mid)]['status'] == 'pending':

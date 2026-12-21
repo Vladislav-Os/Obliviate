@@ -1,3 +1,4 @@
+from i18n import tr
 """Compact date entry with a fixed DD.MM.YYYY mask."""
 import re
 import sys
@@ -26,7 +27,7 @@ def parse_date(value):
     value = value.strip()
     if not value or value == MASK: return None
     if not re.fullmatch(r'\d{2}\.\d{2}\.\d{4}', value):
-        raise ValueError('Введите дату целиком.')
+        raise ValueError(tr('Введите дату целиком.'))
     day, month, year = map(int, value.split('.'))
     return date(year, month, day)
 

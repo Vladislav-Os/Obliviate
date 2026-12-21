@@ -1,3 +1,4 @@
+from i18n import tr
 from brand import UI_FONT
 from brand import paint_brand
 import tkinter as tk
@@ -17,9 +18,10 @@ STAGES = {
 
 def stage_info(data):
     title, done, total = STAGES[data['stage']]
+    title = tr(title)
     if total and data.get(total):
         n, size = len(data[done]), len(data[total])
-        return f'{title} · {n} из {size}', n, size
+        return tr('{} · {} из {}').format(title, n, size), n, size
     return title, 0, 0
 
 
@@ -34,7 +36,7 @@ class Appearance:
             dark = False
         self.dark = tk.BooleanVar(self.window, dark)
         self.menu.add_separator()
-        self.menu.add_checkbutton(label='Тёмная тема', variable=self.dark, command=self.switch_theme)
+        self.menu.add_checkbutton(label=tr('Тёмная тема'), variable=self.dark, command=self.switch_theme)
         self.paint()
         self.tree.bind('<Configure>', self.fit_columns)
 
@@ -49,7 +51,7 @@ class Appearance:
         try:
             self.theme_file.write_text('dark' if self.dark.get() else 'light')
         except OSError:
-            self.status.set('Не удалось сохранить тему')
+            self.status.set(tr('Не удалось сохранить тему'))
         self.preview()
 
     def paint(self):
@@ -105,22 +107,22 @@ class Appearance:
             self.inspector.lift()
             return
         win = self.inspector = tk.Toplevel(self.window)
-        win.title('Ход поиска')
+        win.title(tr('Ход поиска'))
         win.transient(self.window)
         content = tk.StringVar(win)
         ttk.Label(win, textvariable=content, wraplength=390, padding=14).pack(fill='both', expand=True)
         def update():
             data = self.state.data if self.state else {}
             stats = data.get('metrics', {})
-            left = ('не удалось получить список' if data.get('left_discovery_error') else
-                    f"найдено {data['left_discovery_count']}" if data.get('left_discovery_done')
-                    else 'запрос списка' if data.get('stage') == 'left' else 'в очереди')
-            lines = [self.scan_counts(), 'Покинутые группы и каналы · ' + left,
-                     f"Ошибок запросов · {len(data.get('errors', []))}", '',
-                     'Вызовы API и время ожидания ответов']
+            left = (tr('не удалось получить список') if data.get('left_discovery_error') else
+                    tr('найдено {}').format(data['left_discovery_count']) if data.get('left_discovery_done')
+                    else tr('запрос списка') if data.get('stage') == 'left' else tr('в очереди'))
+            lines = [self.scan_counts(), tr('Покинутые группы и каналы · ') + left,
+                     tr('Ошибок запросов · {}').format(len(data.get('errors', []))), '',
+                     tr('Вызовы API и время ожидания ответов')]
             for stage, pair in stats.get('api', {}).copy().items():
-                lines.append(f'{STAGES[stage][0]} · {pair[0]} · {pair[1]/1000:.1f} с')
-            lines.append(f"Записей на диск · {stats.get('writes', 0)} · {stats.get('disk_ms', 0)/1000:.1f} с")
+                lines.append(tr('{} · {} · {:.1f} с').format(tr(STAGES[stage][0]), pair[0], pair[1] / 1000))
+            lines.append(tr('Записей на диск · {} · {:.1f} с').format(stats.get('writes', 0), stats.get('disk_ms', 0) / 1000))
             content.set('\n'.join(lines + ['', *self.activity]))
             win.after(1000, update)
         update()
@@ -157,7 +159,7 @@ class Appearance:
         try:
             self.split_file.write_text(str(self.split))
         except OSError:
-            self.status.set('Не удалось сохранить положение разделителя')
+            self.status.set(tr('Не удалось сохранить положение разделителя'))
 
     def reset_split(self, event):
         self.split = .52

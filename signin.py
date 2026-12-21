@@ -1,3 +1,5 @@
+import i18n
+from i18n import tr
 from brand import UI_FONT
 import sys
 
@@ -57,7 +59,7 @@ def bind_api_clipboard(entry):
         if sys.platform == 'darwin':
             entry.bind(f'<Command-{action}>', handler)
     menu = tk.Menu(entry, tearoff=False)
-    for label, key in [('Копировать','c'), ('Вставить','v'), ('Выделить всё','a')]:
+    for label, key in [(tr('Копировать'),'c'), (tr('Вставить'),'v'), (tr('Выделить всё'),'a')]:
         menu.add_command(label=label, accelerator=MOD + key.upper(), command=lambda k=key: edit(k))
 
     def popup(event):
@@ -86,6 +88,9 @@ class SignIn(ttk.Frame):
         self.phone = ''
         self.source = None
         self.place(x=0, y=0, relwidth=1, relheight=1)
+        self.language_button = ttk.Button(self, style='Login.TButton', text=i18n.alternative(),
+                                          command=app.switch_language)
+        self.language_button.place(relx=1, x=-8, y=6, anchor='ne')
         self.card = ttk.Frame(self)
         self.card.place(relx=.5, rely=.5, anchor='center', width=round(450*app.scale))
 
@@ -114,31 +119,31 @@ class SignIn(ttk.Frame):
             ttk.Label(self.card, style='Login.TLabel', text=text, wraplength=width, justify='left').pack(anchor='w', pady=3)
 
         def link(url):
-            ttk.Button(self.card, style='Login.TButton', text='Открыть ' + url + ' ↗',
+            ttk.Button(self.card, style='Login.TButton', text=tr('Открыть ') + url + ' ↗',
                        command=lambda: webbrowser.open(url)).pack(anchor='w', pady=4)
 
-        heading = {'site': 'Войдите на сайт Telegram', 'apps': 'Откройте раздел приложений',
-                   'form': 'Заполните Create new application'}[page]
-        ttk.Label(self.card, style='Login.TLabel', text='Obliviate   /   Настройка Telegram', font=(UI_FONT, 10)).pack(anchor='w')
+        heading = {'site': tr('Войдите на сайт Telegram'), 'apps': tr('Откройте раздел приложений'),
+                   'form': tr('Заполните Create new application')}[page]
+        ttk.Label(self.card, style='Login.TLabel', text=tr('Obliviate   /   Настройка Telegram'), font=(UI_FONT, 10)).pack(anchor='w')
         ttk.Label(self.card, style='Login.TLabel', text=heading, font=(UI_FONT, 13, 'bold')).pack(anchor='w', pady=4)
         if page == 'site':
-            paragraph('Для первого входа нужны два ключа Telegram. Получите их бесплатно в браузере. Оставьте это окно открытым.')
+            paragraph(tr('Для первого входа нужны два ключа Telegram. Получите их бесплатно в браузере. Оставьте это окно открытым.'))
             link('https://my.telegram.org/')
-            paragraph('1. В Your Phone Number введите свой номер с кодом страны, например +7 XXX XXX XX XX. Нажмите Next.')
-            paragraph('2. В Telegram откройте служебное сообщение от Telegram. Скопируйте код целиком, включая буквы.')
-            paragraph('3. На сайте вставьте код в Confirmation code и нажмите Sign In. Вернитесь сюда.')
-            primary = ('Я вошёл на сайт', 'apps')
-            secondary = ('У меня есть ключи', 'api')
+            paragraph(tr('1. В Your Phone Number введите свой номер с кодом страны, например +7 XXX XXX XX XX. Нажмите Next.'))
+            paragraph(tr('2. В Telegram откройте служебное сообщение от Telegram. Скопируйте код целиком, включая буквы.'))
+            paragraph(tr('3. На сайте вставьте код в Confirmation code и нажмите Sign In. Вернитесь сюда.'))
+            primary = (tr('Я вошёл на сайт'), 'apps')
+            secondary = (tr('У меня есть ключи'), 'api')
         elif page == 'apps':
-            paragraph('На сайте нажмите API development tools или откройте этот раздел по ссылке ниже.')
+            paragraph(tr('На сайте нажмите API development tools или откройте этот раздел по ссылке ниже.'))
             link('https://my.telegram.org/apps')
-            paragraph('Что появилось в браузере?')
-            paragraph('Create new application — нужно один раз заполнить форму. Нажмите «Заполнить форму» для подсказок.')
-            paragraph('App api_id и App api_hash — ключи уже готовы. Оставьте страницу открытой и нажмите «Ввести ключи».')
-            primary = ('Заполнить форму', 'form')
-            secondary = ('Ввести ключи', 'api')
+            paragraph(tr('Что появилось в браузере?'))
+            paragraph(tr('Create new application — нужно один раз заполнить форму. Нажмите «Заполнить форму» для подсказок.'))
+            paragraph(tr('App api_id и App api_hash — ключи уже готовы. Оставьте страницу открытой и нажмите «Ввести ключи».'))
+            primary = (tr('Заполнить форму'), 'form')
+            secondary = (tr('Ввести ключи'), 'api')
         else:
-            paragraph(f'Заполните поля на сайте. Выделите пример и нажмите {MOD}C, чтобы скопировать его.')
+            paragraph(tr('Заполните поля на сайте. Выделите пример и нажмите {}C, чтобы скопировать его.').format(MOD))
             for label, text in [('App title', 'My Obliviate Desktop'), ('Short name', 'MyObliviate4826'),
                                 ('URL', ''), ('Platform', ''), ('Description', 'Personal tool to find my own messages')]:
                 line = ttk.Frame(self.card)
@@ -150,9 +155,9 @@ class SignIn(ttk.Frame):
                     value.state(['readonly'])
                     value.pack(fill='x', expand=True)
                 else:
-                    ttk.Label(line, style='Login.TLabel', text='Оставьте пустым' if label == 'URL' else 'Выберите Desktop').pack(side='left')
-            paragraph('Если Short name занят, замените последние четыре цифры. Нажмите Create application внизу формы. Оставьте страницу с ключами открытой.')
-            primary = ('Приложение создано', 'api')
+                    ttk.Label(line, style='Login.TLabel', text=tr('Оставьте пустым') if label == 'URL' else tr('Выберите Desktop')).pack(side='left')
+            paragraph(tr('Если Short name занят, замените последние четыре цифры. Нажмите Create application внизу формы. Оставьте страницу с ключами открытой.'))
+            primary = (tr('Приложение создано'), 'api')
             secondary = None
         row = ttk.Frame(self.card)
         row.pack(fill='x', pady=(6, 0))
@@ -163,47 +168,53 @@ class SignIn(ttk.Frame):
             return item
         first = button(primary, 'right', 'Primary.TButton')
         if page != 'site':
-            button(('Назад', 'site' if page == 'apps' else 'apps'), 'left')
+            button((tr('Назад'), 'site' if page == 'apps' else 'apps'), 'left')
         if secondary:
             button(secondary, 'left')
         first.focus_set()
 
     def show(self, stage, delivery=None):
+        self.language_button.configure(text=i18n.alternative())
+        if stage in ('code', 'password'):
+            self.language_button.place_forget()
+        else:
+            self.language_button.place(relx=1, x=-8, y=6, anchor='ne')
+            self.language_button.lift()
         if stage in ('site', 'apps', 'form'):
             return self.guide(stage)
         self.stage = stage
         for widget in self.card.winfo_children():
             widget.destroy()
-        where = {'sms': 'Проверьте SMS.', 'email': 'Проверьте почту.',
-                 'telegram_app': 'Откройте служебный чат Telegram.'}.get(delivery, 'Проверьте способ доставки в Telegram.')
+        where = {'sms': tr('Проверьте SMS.'), 'email': tr('Проверьте почту.'),
+                 'telegram_app': tr('Откройте служебный чат Telegram.')}.get(delivery, tr('Проверьте способ доставки в Telegram.'))
         title, hint, fields, action = {
-            'api': ('1 из 3   ·   Подключение Telegram',
-                    f'В App configuration скопируйте число App api_id и строку App api_hash по очереди. {MOD}C копирует, {MOD}V вставляет. Не передавайте ключи другим людям.',
-                    [('App api_id', str(self.credentials[0] or '')), ('App api_hash', self.credentials[1])], 'Далее'),
-            'phone': ('2 из 3   ·   Номер телефона', 'Введите номер своего аккаунта с кодом страны. Например, +7 XXX XXX XX XX.',
-                      [('Телефон', self.phone or '+')], 'Получить код'),
-            'code': ('3 из 3   ·   Подтверждение входа', where + ' Введите новый код для ' + self.phone + '. Код для сайта здесь не подойдёт.',
-                     [('Код входа', '')], 'Войти'),
-            'password': ('Двухэтапная проверка', 'Введите облачный пароль, который вы задали в Telegram.',
-                         [('Пароль Telegram', '')], 'Войти'),
+            'api': (tr('1 из 3   ·   Подключение Telegram'),
+                    tr('В App configuration скопируйте число App api_id и строку App api_hash по очереди. {}C копирует, {}V вставляет. Не передавайте ключи другим людям.').format(MOD, MOD),
+                    [('App api_id', str(self.credentials[0] or '')), ('App api_hash', self.credentials[1])], tr('Далее')),
+            'phone': (tr('2 из 3   ·   Номер телефона'), tr('Введите номер своего аккаунта с кодом страны. Например, +7 XXX XXX XX XX.'),
+                      [(tr('Телефон'), self.phone or '+')], tr('Получить код')),
+            'code': (tr('3 из 3   ·   Подтверждение входа'), where + tr(' Введите новый код для ') + self.phone + tr('. Код для сайта здесь не подойдёт.'),
+                     [(tr('Код входа'), '')], tr('Войти')),
+            'password': (tr('Двухэтапная проверка'), tr('Введите облачный пароль, который вы задали в Telegram.'),
+                         [(tr('Пароль Telegram'), '')], tr('Войти')),
         }[stage]
         if stage == 'api' and self.source:
-            title = 'Вход по файлу сессии'
-            hint = 'Файл выбран. Введите API ID и API hash. В стандартной сессии Telethon этих данных нет. Телефон и код при действующей сессии не понадобятся.'
-            action = 'Войти'
+            title = tr('Вход по файлу сессии')
+            hint = tr('Файл выбран. Введите API ID и API hash. В стандартной сессии Telethon этих данных нет. Телефон и код при действующей сессии не понадобятся.')
+            action = tr('Войти')
         ttk.Label(self.card, style='Login.TLabel', text='Obliviate', font=('Georgia', 16, 'bold', 'italic')).pack(anchor='w')
         ttk.Label(self.card, style='Login.TLabel', text=title, font=(UI_FONT, 12, 'bold')).pack(anchor='w', pady=(8, 3))
         width = round(445*self.app.scale)
         ttk.Label(self.card, style='Login.TLabel', text=hint, wraplength=width).pack(anchor='w')
         if stage == 'api':
-            ttk.Button(self.card, style='Login.TButton', text='Открыть my.telegram.org/apps ↗',
+            ttk.Button(self.card, style='Login.TButton', text=tr('Открыть my.telegram.org/apps ↗'),
                        command=lambda: webbrowser.open('https://my.telegram.org/apps')).pack(anchor='w', pady=4)
         self.inputs = []
         for label, value in fields:
             line = ttk.Frame(self.card)
             line.pack(fill='x', pady=(4, 0))
             ttk.Label(line, style='Login.TLabel', text=label, width=16).pack(side='left')
-            entry = ttk.Entry(line, style='Login.TEntry', show='*' if label in ('App api_hash', 'Пароль Telegram') else '')
+            entry = ttk.Entry(line, style='Login.TEntry', show='*' if label in ('App api_hash', tr('Пароль Telegram')) else '')
             entry.insert(0, value)
             entry.pack(fill='x', expand=True)
             if stage == 'api':
@@ -216,14 +227,14 @@ class SignIn(ttk.Frame):
         row.pack(fill='x')
         ttk.Button(row, text=action, style='Login.Primary.TButton', command=self.submit).pack(side='right')
         if stage == 'api':
-            ttk.Button(row, style='Login.TButton', text='Как получить ключи', command=self.instructions).pack(side='left')
-            ttk.Button(row, style='Login.TButton', text='Отменить импорт' if self.source else 'Импорт сессии',
+            ttk.Button(row, style='Login.TButton', text=tr('Как получить ключи'), command=self.instructions).pack(side='left')
+            ttk.Button(row, style='Login.TButton', text=tr('Отменить импорт') if self.source else tr('Импорт сессии'),
                        command=self.change_source).pack(side='left', padx=5)
         else:
-            ttk.Button(row, style='Login.TButton', text='Назад' if stage == 'phone' else 'Изменить номер',
+            ttk.Button(row, style='Login.TButton', text=tr('Назад') if stage == 'phone' else tr('Изменить номер'),
                        command=lambda: self.show('api' if stage == 'phone' else 'phone')).pack(side='left')
         if stage == 'phone':
-            ttk.Button(row, style='Login.TButton', text='Импорт сессии', command=self.app.import_session).pack(side='left', padx=6)
+            ttk.Button(row, style='Login.TButton', text=tr('Импорт сессии'), command=self.app.import_session).pack(side='left', padx=6)
         self.inputs[0].focus_set()
         # Keep keyboard navigation inside the sign-in form.
         first, last = self.inputs[0], row.winfo_children()[-1]
@@ -242,7 +253,7 @@ class SignIn(ttk.Frame):
             for w in [child, *child.winfo_children()]:
                 if isinstance(w, (ttk.Entry, ttk.Button)):
                     w.state(['disabled' if busy else '!disabled'])
-        self.note.configure(text='Подключаемся к Telegram…' if busy else '')
+        self.note.configure(text=tr('Подключаемся к Telegram…') if busy else '')
 
     def error(self, text):
         self.note.configure(text=text, foreground='#ffaaaa' if self.app.dark.get() else '#a52723')
@@ -255,16 +266,16 @@ class SignIn(ttk.Frame):
         if self.stage == 'api':
             secret = self.inputs[1].get().strip()
             if not re.fullmatch('[0-9]{1,10}', value.strip()) or not 0 < int(value) < 2**31:
-                self.error('Вставьте число из поля App api_id.')
+                self.error(tr('Вставьте число из поля App api_id.'))
                 self.inputs[0].focus_set()
                 return
             if not re.fullmatch('[a-fA-F0-9]{32}', secret):
-                return self.error('Проверьте App api_hash. Нужны все 32 символа.')
+                return self.error(tr('Проверьте App api_hash. Нужны все 32 символа.'))
             self.credentials = int(value), secret
             try:
                 self.app.configure_api(*self.credentials)
             except OSError:
-                return self.error('Не удалось сохранить настройки. Проверьте права записи.')
+                return self.error(tr('Не удалось сохранить настройки. Проверьте права записи.'))
             if self.source:
                 return self.app.connect_session(self.source)
             self.show('phone')
@@ -272,10 +283,10 @@ class SignIn(ttk.Frame):
         if self.stage == 'phone':
             value = re.sub(r'[\s()-]', '', value)
             if not re.fullmatch(r'\+[1-9][0-9]{5,14}', value):
-                return self.error('Введите номер с плюсом и кодом страны.')
+                return self.error(tr('Введите номер с плюсом и кодом страны.'))
             self.phone = value
         elif self.stage == 'code':
             value = ''.join(value.split())
         if not value:
-            return self.error('Заполните поле для входа.')
+            return self.error(tr('Заполните поле для входа.'))
         self.app.authenticate(self.stage, value)

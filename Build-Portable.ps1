@@ -14,6 +14,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Portable build failed.' }
     $output = Join-Path $dist 'Obliviate'
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'README.txt') -Destination $output -Force
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LICENSE') -Destination (Join-Path $output 'LICENSE.txt') -Force
+    & $python windows_notices.py $output
+    if ($LASTEXITCODE -ne 0) { throw 'License notices missing.' }
     $archive = Join-Path $dist 'Obliviate-Windows.zip'
     & $python privacy_guard.py package $dist
     if ($LASTEXITCODE -ne 0) { throw 'Release privacy check failed. Do not distribute.' }

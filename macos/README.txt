@@ -1,3 +1,44 @@
+Obliviate 0.1.0 | English
+Инструкция на русском ниже. В окне входа нажмите «Русский».
+
+macOS 14 or later (beta, Apple Silicon and Intel)
+Install Python 3.13 from https://www.python.org/downloads/macos/ using the
+python.org macOS installer. Extract the ZIP in Finder and move Obliviate.app
+to Applications. Open it from there. The app is unsigned and has not been
+tested on macOS hardware. Keep system security protections enabled.
+
+1. Get your own Telegram API credentials
+Open https://my.telegram.org/ and enter your phone number with country code.
+Click Next. Copy the website login code from Telegram into Confirmation code.
+Click Sign In. Open https://my.telegram.org/apps. If App api_id and App api_hash
+are already visible, skip the form. Otherwise use these example values.
+
+App title     My Obliviate Desktop
+Short name    MyObliviate4826 (change the digits if taken)
+URL           Leave blank
+Platform      Desktop
+Description   Personal tool to find my own messages
+
+Click Create application. Keep both credentials private.
+
+2. Sign in
+Enter the numeric App api_id and the full App api_hash in Obliviate.
+Enter your phone number and the new login code. The website code is different.
+If prompted, enter your Telegram two-step verification password.
+You can also import your own Telethon session. You still need API credentials.
+
+3. Review your results
+Choose a chat, filter by date or media type, and select individual messages.
+Deletion for everyone is permanent. Check the selection before confirming.
+Only accessible history can be searched. You can pause and resume a scan.
+Use More to switch between English and Russian. Your choice is saved locally.
+
+Project and support
+https://github.com/Vladislav-Os/Obliviate
+Never share credentials, session files, login codes, or private search results.
+
+--------------------------------------------------------------------------
+
 Obliviate для Mac · тестовая версия
 =====================
 

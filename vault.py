@@ -19,7 +19,7 @@ else:
 
 
 TEMP = re.compile(r'(?:\.obliviate-[\w-]+|scan-\d+(?:-[\w-]+)?)\.tmp')
-OWNED = re.compile(r'results-[0-9a-f]{64}\.vault|(?:\.env|cleaner\.session|scan-\d+\.json)(?:\.vault)?|cleaner\.session-(?:journal|wal|shm)|(?:theme|split)\.txt|(?:app|error|run|(?:fallback|extended)-(?:error|run))\.log')
+OWNED = re.compile(r'results-[0-9a-f]{64}\.vault|(?:\.env|cleaner\.session|scan-\d+\.json)(?:\.vault)?|cleaner\.session-(?:journal|wal|shm)|(?:theme|split|language)\.txt|(?:app|error|run|(?:fallback|extended)-(?:error|run))\.log')
 
 
 def scan_path(folder, account):

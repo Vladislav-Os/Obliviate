@@ -4,11 +4,11 @@ umask 077
 RESOURCES="$(cd "$(dirname "$0")/../Resources" && pwd -P)"
 PYTHON="/Library/Frameworks/Python.framework/Versions/3.13/bin/python3.13"
 if [ ! -x "$PYTHON" ]; then
-    /usr/bin/osascript -e 'display dialog "Для Obliviate нужен Python 3.13 с python.org. Выберите Python 3.13.x и macOS installer. После установки снова откройте Obliviate." buttons {"Закрыть", "Открыть python.org"} default button 2' -e 'if button returned of result is "Открыть python.org" then open location "https://www.python.org/downloads/macos/"'
+    /usr/bin/osascript -e 'display dialog "Install Python 3.13 with the python.org macOS installer, then reopen Obliviate. / Установите Python 3.13 с python.org и откройте Obliviate снова." buttons {"Close / Закрыть", "Open python.org"} default button 2' -e 'if button returned of result is "Open python.org" then open location "https://www.python.org/downloads/macos/"'
     exit 1
 fi
 cd "$RESOURCES"
 "$PYTHON" -I -B -S "$RESOURCES/launch.py" || {
-    /usr/bin/osascript -e 'display alert "Obliviate" message "Запуск не удался. Проверьте, что установлена стандартная версия Python 3.13 с python.org и приложение распаковано целиком." as warning'
+    /usr/bin/osascript -e 'display alert "Obliviate" message "Launch failed. Check Python 3.13 and extract the entire app. / Запуск не удался. Проверьте, что установлена стандартная версия Python 3.13 с python.org и приложение распаковано целиком." as warning'
     exit 1
 }

@@ -153,7 +153,7 @@ class FeatureTests(unittest.TestCase):
             self.assertGreaterEqual(calls[1] - calls[0], 20)
             self.assertTrue(saved)
             self.assertNotIn('left_wait_until', state.data)
-            self.assertTrue(any('Ожидание Telegram' in event for event in events))
+            self.assertTrue(any(event.startswith(('Waiting for Telegram', 'Ожидание Telegram')) for event in events))
             self.assertEqual(format_wait(3661), '01:01:01')
         asyncio.run(exercise())
 

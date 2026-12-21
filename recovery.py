@@ -1,3 +1,4 @@
+from i18n import tr
 import asyncio
 import re
 import time
@@ -18,7 +19,7 @@ async def recover_cached_peers(client, state, progress=lambda _: None, publish=l
             candidates.append((match.group(1), entry))
     for index, (key, original) in enumerate(candidates, 1):
         if key in data.get('excluded', {}): continue
-        progress(f'Повторная проверка недоступных чатов: {index}/{len(candidates)}')
+        progress(tr('Повторная проверка недоступных чатов: {}/{}').format(index, len(candidates)))
         while True:
             try:
                 wait = data.get('wait_until', 0) - time.time()
@@ -50,7 +51,7 @@ async def recover_cached_peers(client, state, progress=lambda _: None, publish=l
                     if expected is None: expected = count
                     elif expected != count: break
                     title = next((chat.title for chat in getattr(result, 'chats', [])
-                                  if utils.get_peer_id(chat) == int(key) and getattr(chat, 'title', None)), f'Чат {key}')
+                                  if utils.get_peer_id(chat) == int(key) and getattr(chat, 'title', None)), tr('Чат {}').format(key))
                     for message in page:
                         if key in data.get('excluded', {}): break
                         if isinstance(message, types.Message) and message.sender_id == account.id and message.chat_id == int(key):
@@ -72,7 +73,7 @@ async def recover_cached_peers(client, state, progress=lambda _: None, publish=l
             except errors.FloodWaitError as exc:
                 data['wait_until'] = time.time() + exc.seconds + 1
                 state.save()
-                progress(f'Ожидание Telegram: {exc.seconds} сек.')
+                progress(tr('Ожидание Telegram: {} сек.').format(exc.seconds))
                 await asyncio.sleep(exc.seconds + 1)
             except (errors.RPCError, ValueError) as exc:
                 attempts[key] = type(exc).__name__

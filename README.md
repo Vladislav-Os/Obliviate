@@ -1,44 +1,47 @@
-![Obliviate — найдите свои сообщения в Telegram и решите, какие оставить](docs/images/cover.png)
+![Obliviate. Find your Telegram messages. Choose what to keep.](docs/images/cover-en.svg)
+
+[Download for Windows and macOS](https://github.com/Vladislav-Os/Obliviate/releases/latest) · [Русская версия](README.ru.md) · [MIT license](LICENSE)
 
 # Obliviate
 
-Помните, что оставили комментарий несколько лет назад, но забыли, в какой группе? Obliviate ищет ваши сообщения и фотографии в доступных чатах и обсуждениях Telegram. Можно просмотреть найденное, открыть оригинал и отметить отдельные сообщения для удаления.
+Find a Telegram comment even if you no longer remember which group you posted it in. Obliviate searches your own messages in accessible groups and channel discussions. Review the results, open the originals, and decide what to keep.
 
-[Установка на Windows](WINDOWS.md) · [Версия для Mac](macos/README.txt) · [Скриншоты](#скриншоты)
+## Install
 
-## Возможности
+| Platform | Download | Requirements |
+| --- | --- | --- |
+| Windows x64 | [Portable ZIP](https://github.com/Vladislav-Os/Obliviate/releases/latest/download/Obliviate-Windows.zip) | Extract the entire folder and run **Obliviate.exe**. Python is included. |
+| macOS 14+ · beta | [Mac ZIP](https://github.com/Vladislav-Os/Obliviate/releases/latest/download/Obliviate-macOS.zip) | Intel or Apple Silicon. Install [Python 3.13 from python.org](https://www.python.org/downloads/macos/), extract the ZIP in Finder and move **Obliviate.app** to Applications. |
 
-- Поиск в группах и обсуждениях каналов, включая доступные покинутые группы.
-- Просмотр результатов во время поиска, пауза и продолжение после перезапуска.
-- Фильтры по тексту, дате и типу сообщения.
-- Ссылки на оригиналы, просмотр фото, редактирование и удаление выбранных сообщений с подтверждением.
+Both builds are unsigned. The macOS bundle has been checked on Windows but has not been run on a Mac.
 
-## Скриншоты
+## First sign-in
 
-Снимки сделаны в Windows. Все группы, сообщения и показатели поиска вымышлены.
+1. Sign in at [my.telegram.org](https://my.telegram.org/) and open [API development tools](https://my.telegram.org/apps). Use your own API ID and API hash. The **Get API keys** guide walks you through each field.
+2. Enter your credentials and sign in by phone or import your own Telethon session. Never share your keys, session file, or login codes.
+3. Choose a chat to review your messages. You can change the language on the sign-in screen or under **More → Русский**. Your choice is saved locally.
 
-### Поиск по группам
+[Windows instructions](README.txt) · [Mac instructions](macos/README.txt)
 
-Результаты появляются по мере проверки. Кнопка «Не искать» пропускает группу и сохраняет уже найденные сообщения.
+## Search and review
 
-![Светлая тема. Поиск в шести группах, одна группа исключена](docs/images/search.png)
+Results appear as the scan runs. Pause and resume later, skip a busy group, or filter by text, date, and media type. Obliviate also checks groups you left when Telegram makes their history available.
 
-### Выбор сообщений
+![Search results with simulated groups in the Russian interface](docs/images/search.png)
 
-По запросу «снимок» нашлось шесть сообщений в четырёх чатах. В фотоклубе отмечены два снимка. Текстовый комментарий между ними останется в чате.
+Select individual messages, preview photos, and edit messages where Telegram permits it. **Deletion is permanent.** Review the selection carefully before confirming. Forwarded copies and screenshots may remain.
 
-![Тёмная тема. В фотоклубе отмечены два сообщения с фотографиями](docs/images/selection.png)
+![Selected messages in dark mode, using fictional data](docs/images/selection.png)
 
-## Как начать
+Both screenshots use fictional data and show the Russian interface.
 
-Для входа нужны собственные API ID и API hash с [сайта Telegram](https://my.telegram.org/apps).
+## Privacy and limits
 
-- [Windows — установка и первый вход](WINDOWS.md)
-- [macOS — тестовая версия для Apple Silicon и Intel](macos/README.txt). Нужен Python 3.13 с python.org. Запуск на реальном Mac пока не проверен.
+Telegram credentials and results stay in a local profile. Windows uses DPAPI. macOS uses AES-GCM with a key stored in Keychain. Searches rely on the history Telegram allows your account to access. Private discussions, deleted posts, and API restrictions can leave gaps.
 
-## Запуск из исходников на Windows
+## Run from source on Windows
 
-Откройте PowerShell в папке проекта. Потребуется Python 3.11 с Tk и SQLite.
+Use Python 3.11 with Tk and SQLite. From the repository directory in PowerShell run
 
 ```powershell
 py -3.11 -m venv .venv
@@ -46,12 +49,10 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe main.py
 ```
 
-Для сборки ZIP установите PyInstaller в то же окружение и запустите Build-Portable.ps1. Для сборки macOS понадобятся колёса из macos/wheels.sha256 в .build/mac-wheels.
+For a portable build, install PyInstaller in the same environment and run Build-Portable.ps1. The macOS builder expects the wheels listed in macos/wheels.sha256 under .build/mac-wheels.
 
-## Конфиденциальность и ограничения
+Enable the local pre-commit check with Enable-PrivacyGuard.ps1. Keep credentials, personal screenshots, and session files out of Git.
 
-Данные сессии и результаты хранятся локально. На Windows используется DPAPI, на Mac — AES-GCM с ключом в Keychain. Перед коммитом подключите проверку через Enable-PrivacyGuard.ps1. Никогда не публикуйте файлы сессий, ключи API или скриншоты личной переписки.
+## License
 
-Полнота поиска зависит от доступной истории и ограничений Telegram. Удаление необратимо. У других людей могут остаться пересланные сообщения и копии.
-
-Независимый проект. Не связан с Telegram.
+Obliviate is released under the [MIT License](LICENSE). Bundled libraries retain their own licenses. This independent project is not affiliated with Telegram.

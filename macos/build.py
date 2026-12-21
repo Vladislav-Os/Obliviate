@@ -18,7 +18,7 @@ from privacy_guard import inspect_blob, check_sources
 MAC = ROOT/'macos'
 RES = 'Obliviate.app/Contents/Resources/'
 EXE = 'Obliviate.app/Contents/MacOS/Obliviate'
-SOURCES = ('main', 'mac_storage', 'vault', 'brand', 'appearance', 'date_entry', 'deletion',
+SOURCES = ('main', 'i18n', 'mac_storage', 'vault', 'brand', 'appearance', 'date_entry', 'deletion',
            'left_groups', 'message_tools', 'recovery', 'search', 'signin', 'ui_tg_auth')
 
 
@@ -57,6 +57,7 @@ def build():
         manifest[name] = hashlib.sha256(data).digest()
 
     with zipfile.ZipFile(tmp,'w') as z:
+        add('LICENSE.txt',(ROOT/'LICENSE').read_bytes())
         add('README.txt',(MAC/'README.txt').read_bytes())
         add('Obliviate.app/Contents/Info.plist',plistlib.dumps(dict(
             CFBundleExecutable='Obliviate', CFBundleName='Obliviate', CFBundleDisplayName='Obliviate',
