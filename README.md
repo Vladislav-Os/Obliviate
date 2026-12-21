@@ -13,7 +13,7 @@ Find a Telegram comment even if you no longer remember which group you posted it
 | Windows x64 | [Portable ZIP](https://github.com/Vladislav-Os/Obliviate/releases/latest/download/Obliviate-Windows.zip) | Extract the entire folder and run **Obliviate.exe**. Python is included. |
 | macOS 14+ · beta | [Mac ZIP](https://github.com/Vladislav-Os/Obliviate/releases/latest/download/Obliviate-macOS.zip) | Intel or Apple Silicon. Install [Python 3.13 from python.org](https://www.python.org/downloads/macos/), extract the ZIP in Finder and move **Obliviate.app** to Applications. |
 
-Both builds are unsigned. The macOS bundle has been checked on Windows but has not been run on a Mac.
+Both builds are unsigned. Windows may show a SmartScreen warning. Verify the ZIP against the release SHA256SUMS.txt and make sure it came from the official release. If you trust the file, select **More info → Run anyway**. The macOS bundle has been checked on Windows but has not been run on a Mac.
 
 ## First sign-in
 
@@ -37,7 +37,7 @@ Both screenshots use fictional data.
 
 ## Privacy and limits
 
-Telegram credentials and results stay in a local profile. Windows uses user-scoped DPAPI. Software running as the same Windows user may access protected data. Keep the account and device secure. macOS uses AES-GCM with a key stored in Keychain. Searches rely on the history Telegram allows your account to access. Private discussions, deleted posts, and API restrictions can leave gaps.
+Obliviate connects to Telegram through its API to sign in, search, edit and delete messages at your request. The application stores credentials, sessions and search results locally. Its source contains no service that uploads these data to the developer or a third-party analytics provider. Opening a message link launches your browser at that address. Windows uses user-scoped DPAPI. Software running as the same Windows user may access protected data. Keep the account and device secure. macOS uses AES-GCM with a key stored in Keychain. Searches rely on the history Telegram allows your account to access. Private discussions, deleted posts, and API restrictions can leave gaps.
 
 ## Run from source on Windows
 

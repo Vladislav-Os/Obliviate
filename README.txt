@@ -1,10 +1,17 @@
-Obliviate 0.1.0 | English
+Obliviate | English
 Инструкция на русском ниже. В окне входа нажмите «Русский».
 
 Windows x64 (portable)
 Extract the entire ZIP to a permanent folder. Keep _internal next to
 Obliviate.exe. Run Obliviate.exe. Python is included. If you move the app,
 it will use a separate profile. Keep the original folder to resume a scan.
+
+Windows may show a SmartScreen warning. Verify the ZIP against SHA256SUMS.txt
+from the official release. If you trust the file, select More info -> Run anyway.
+
+Obliviate connects to Telegram for sign-in, search, editing and deletion.
+Credentials, sessions and results are stored locally. The app has no developer
+or third-party analytics upload service. Links you open launch your browser.
 
 1. Get your own Telegram API credentials
 Open https://my.telegram.org/ and enter your phone number with country code.
