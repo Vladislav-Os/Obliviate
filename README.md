@@ -23,6 +23,12 @@ Both builds are unsigned. Windows may show a SmartScreen warning. Verify the ZIP
 
 [Windows instructions](README.txt) · [Mac instructions](macos/README.txt)
 
+## Telegram may request export approval
+
+To find groups you left, Obliviate requests a Telegram Takeout session. Telegram may send a **Data export request** to your official Telegram chat. If you started the search and recognize the device, open Telegram on your phone and tap **Allow**. Telegram may also offer a waiting period, often 24 hours. After the time shown in the message, resume the search on the same computer.
+
+This approval lets Obliviate query accessible history. It does not delete messages. If you did not start the request, review **Settings → Devices** and terminate unfamiliar sessions.
+
 ## Search and review
 
 Results appear as the scan runs. Pause and resume later, skip a busy group, or filter by text, date, and media type. Obliviate also checks groups you left when Telegram makes their history available.
