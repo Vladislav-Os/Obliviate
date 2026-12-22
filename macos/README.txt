@@ -1,4 +1,4 @@
-Obliviate 0.1.0 | English
+Obliviate 0.1.4 | English
 Инструкция на русском ниже. В окне входа нажмите «Русский».
 
 macOS 14 or later (beta, Apple Silicon and Intel)
