@@ -6,6 +6,8 @@
 
 Find a Telegram comment even if you no longer remember which group you posted it in. Obliviate searches your own messages in accessible groups and channel discussions. Review the results, open the originals, and decide what to keep.
 
+The **Stars** section shows which channels received your paid reactions and lets you hide your name from a post’s public sender leaderboard.
+
 ## Install
 
 | Platform | Download | Requirements |
