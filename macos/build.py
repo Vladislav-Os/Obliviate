@@ -19,7 +19,8 @@ MAC = ROOT/'macos'
 RES = 'Obliviate.app/Contents/Resources/'
 EXE = 'Obliviate.app/Contents/MacOS/Obliviate'
 SOURCES = ('main', 'i18n', 'mac_storage', 'vault', 'brand', 'appearance', 'date_entry', 'deletion',
-           'left_groups', 'message_tools', 'recovery', 'search', 'signin', 'ui_tg_auth')
+           'left_groups', 'message_tools', 'recovery', 'search', 'signin', 'ui_tg_auth',
+           'paid_stars', 'stars_dialog')
 
 
 def icon():

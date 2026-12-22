@@ -140,6 +140,8 @@ class Appearance:
         bar.create_line(x-18,y,x+18,y,fill=grip,width=3,capstyle='round')
 
     def layout_split(self, event=None):
+        if getattr(self, 'stars_view', None):
+            return
         panel = self.divider.master
         space = panel.winfo_height() - 10 - self.divider.winfo_reqheight()
         if space < 2: return

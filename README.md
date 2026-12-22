@@ -41,6 +41,8 @@ Select individual messages, preview photos, and edit messages where Telegram per
 
 Both screenshots use fictional data.
 
+Use **Stars** in the top toolbar to review outgoing paid reactions and open the original post when Telegram supplies its message ID. **Hide name** removes your public identity from that post’s sender leaderboard where Telegram permits it. Telegram also updates the default visibility for future paid reactions. Sent Stars and transaction records cannot be deleted here.
+
 ## Search coverage
 
 - Searches your own messages in accessible groups and comments in channel discussions. It can also check channels and supergroups you left when Telegram returns them through Takeout and permits history access.

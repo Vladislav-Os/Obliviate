@@ -28,6 +28,7 @@ from message_tools import KINDS, legacy_kind, matches_filter, parse_chat_referen
 from deletion import delete_selected, retry_snapshot, report_counts
 from left_groups import format_wait
 from date_entry import DateEntry, parse_date, default_period
+from stars_dialog import StarsPanel
 
 DATA = Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'Obliviate'
 if sys.platform == 'darwin':
@@ -178,6 +179,7 @@ class App(Appearance):
         self.pending_delete = None
         self.pending_edit = None
         self.pending_photo = None
+        self.stars_view = None
         self.message_filter = (None, None, None)
         self.delete_notice_until = 0
         self.manual_pause_requested = False
@@ -190,9 +192,10 @@ class App(Appearance):
         header = ttk.Frame(top)
         header.pack(fill='x')
         self.brand = ttk.Label(header, text=' Obliviate', font=('Georgia', 15, 'bold', 'italic'))
-        self.brand.pack(side='left', padx=(0, 13))
+        self.brand.grid(row=0, column=0, sticky='w', padx=(0, 13))
         controls = ttk.Frame(header)
-        controls.pack(side='left')
+        self.action_controls = controls
+        controls.grid(row=0, column=1, sticky='w')
         self.buttons = []
         for title, command in [(tr('Войти'), self.login), (tr('Импорт сессии'), self.import_session), (tr('Найти сообщения'), self.toggle_scan), (tr('Удалить выбранные'), self.delete)]:
             button = ttk.Button(controls, text=title, command=command)
@@ -201,12 +204,29 @@ class App(Appearance):
         self.buttons[2].state(['disabled'])
         self.buttons[3].state(['disabled'])
         self.more = ttk.Menubutton(header, text=tr('Ещё'))
+        self.stars_button = ttk.Button(header, text=tr('Звёзды'), style='Primary.TButton', command=self.show_stars)
+        self.stars_button.state(['disabled'])
         self.menu = tk.Menu(self.more, tearoff=False)
         self.more.configure(menu=self.menu)
         for label, command in [(tr('Фильтр сообщений…'), self.set_filter), (tr('Добавить чат…'), self.add_group),
                                (tr('Результаты удаления…'), self.retry_deletions)]:
             self.menu.add_command(label=label, command=command)
-        self.more.pack(side='left', padx=2)
+        self.stars_button.grid(row=0, column=2, sticky='w', padx=2)
+        self.more.grid(row=0, column=3, sticky='w', padx=2)
+        def fit_header(event):
+            if self.stars_view:
+                return
+            if event.width < round(650*self.scale):
+                self.stars_button.grid_remove()
+                self.more.grid(row=0, column=2, sticky='w', padx=2)
+                self.compact_stars.pack(side='right', padx=(4, 0), before=self.filter_button)
+            else:
+                self.compact_stars.pack_forget()
+                self.stars_button.grid(row=0, column=2, sticky='w', padx=2)
+                self.more.grid(row=0, column=3, sticky='w', padx=2)
+        self.fit_header = fit_header
+        self.header = header
+        header.bind('<Configure>', fit_header)
         search_row = ttk.Frame(top)
         search_row.pack(fill='x', pady=(4, 0))
         self.search_label = ttk.Label(search_row, text=tr('Поиск'))
@@ -215,6 +235,8 @@ class App(Appearance):
         self.filter_entry = ttk.Entry(search_row, textvariable=self.filter_text)
         self.filter_button = ttk.Button(search_row, text=tr('Фильтры'), command=self.set_filter)
         self.filter_button.pack(side='right', padx=(5,0))
+        self.compact_stars = ttk.Button(search_row, text=tr('Звёзды'), style='Primary.TButton', command=self.show_stars)
+        self.compact_stars.state(['disabled'])
         self.reset_filter = ttk.Button(search_row, text=tr('Сбросить'), command=self.reset_filters)
         self.filter_entry.pack(side='left', fill='x', expand=True)
         self.filter_entry.bind('<Escape>', lambda _: self.filter_text.set(''))
@@ -244,6 +266,7 @@ class App(Appearance):
         self.takeout_button.grid(row=2, column=0, sticky='w')
         self.menu.add_command(label=tr('Ход поиска…'), command=self.show_details)
         content = ttk.Frame(self.window, padding=(10, 2, 10, 8))
+        self.content = content
         content.pack(fill='both', expand=True)
         content.columnconfigure(0, weight=1)
         self.split_file = DATA / 'split.txt'
@@ -300,6 +323,7 @@ class App(Appearance):
         self.details.configure(yscrollcommand=preview_scroll.set)
         ttk.Label(self.window, textvariable=self.status, padding=(10, 2, 10, 4)).pack(side='bottom', fill='x', before=content)
         self.setup_style(DATA)
+        self.message_top = [search_row, self.summary, self.activity_bar, activity_label]
         self.menu.add_separator()
         self.menu.add_command(label=i18n.alternative(), command=self.switch_language)
         self.menu.add_command(label=tr('Выйти'), command=self.logout)
@@ -320,6 +344,8 @@ class App(Appearance):
             return
         self.window.title(tr('Obliviate — мои сообщения'))
         self.more.configure(text=tr('Ещё'))
+        self.stars_button.configure(text=tr('Звёзды'))
+        self.compact_stars.configure(text=tr('Звёзды'))
         self.takeout_title.configure(text=tr('Требуется подтверждение Telegram'))
         self.takeout_body.configure(text=tr('Откройте официальный Telegram на телефоне, нажмите Allow, затем подтвердите здесь.'))
         self.takeout_button.configure(text=tr('Подтвердил в Telegram'))
@@ -364,6 +390,39 @@ class App(Appearance):
         global api_id, api_hash
         vault.write(DATA / '.env.vault', f'TG_API_ID={number}\nTG_API_HASH={secret}\n'.encode(), b'api', verify=True)
         api_id, api_hash = number, secret
+
+    def show_stars(self):
+        if not self.account:
+            return
+        if self.stars_view:
+            return
+        if self.busy:
+            messagebox.showinfo(tr('Звёзды'), tr('Сначала поставьте поиск на паузу.'), parent=self.window)
+            return
+        self.saved_top = [(widget, widget.pack_info()) for widget in self.message_top]
+        for widget, _ in self.saved_top:
+            widget.pack_forget()
+        self.action_controls.grid_remove()
+        self.more.grid_remove()
+        self.stars_button.grid(row=0, column=1, sticky='w', padx=2)
+        self.message_panels = self.content.grid_slaves()
+        for panel in self.message_panels:
+            panel.grid_remove()
+        self.stars_view = StarsPanel(self, self.content)
+        self.stars_view.grid(row=0, column=0, rowspan=3, sticky='nsew')
+
+    def close_stars(self):
+        if not self.stars_view or self.busy:
+            return
+        self.stars_view.destroy()
+        self.stars_view = None
+        for panel in self.message_panels:
+            panel.grid()
+        for widget, info in self.saved_top:
+            widget.pack_configure(info)
+        self.action_controls.grid()
+        self.more.grid()
+        self.fit_header(type('HeaderSize', (), {'width': self.header.winfo_width()})())
 
     def progress(self):
         latest = None
@@ -476,14 +535,18 @@ class App(Appearance):
         if not account:
             self.buttons[2].pack_forget()
             self.buttons[3].pack_forget()
-            self.more.pack_forget()
+            self.more.grid_remove()
+            self.stars_button.state(['disabled'])
+            self.compact_stars.state(['disabled'])
             self.login()
             return
         if self.signin:
             self.signin.destroy()
             self.signin = None
         for button in self.buttons[:2]: button.pack_forget()
-        if not self.more.winfo_manager(): self.more.pack(side='left', padx=2)
+        if not self.more.winfo_manager(): self.more.grid()
+        self.stars_button.state(['!disabled'])
+        self.compact_stars.state(['!disabled'])
         for button in self.buttons[2:]:
             if not button.winfo_manager(): button.pack(side='left', padx=2)
         self.state = ScanState(vault.scan_path(DATA, account.id), account.id)

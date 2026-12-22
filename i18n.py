@@ -26,6 +26,22 @@ def tr(text):
 
 
 EN = {
+    'Звёзды': 'Stars',
+    'К сообщениям': 'Back to messages',
+    'Сначала поставьте поиск на паузу.': 'Pause the search first.',
+    'Загрузка истории звёзд…': 'Loading Stars history…',
+    'Канал': 'Channel',
+    'Дата': 'Date',
+    'Звёзд': 'Stars',
+    'Открыть пост': 'Open post',
+    'Скрыть имя': 'Hide name',
+    'Отправок найдено: {}': 'Reactions found: {}',
+    'Платных реакций не найдено': 'No paid reactions found',
+    'Операция не завершена': 'Operation incomplete',
+    'Скрыть имя в рейтинге отправителей этого поста? Telegram также изменит настройку видимости для будущих реакций.': 'Hide your name in this post’s sender leaderboard? Telegram will also change the visibility setting for future reactions.',
+    'Сохраняем настройку…': 'Saving setting…',
+    'Имя скрыто в рейтинге этого поста': 'Name hidden in this post’s leaderboard',
+    'Настройка не изменена': 'Setting unchanged',
     'Требуется подтверждение Telegram': 'Telegram approval required',
     'Откройте официальный Telegram на телефоне, нажмите Allow, затем подтвердите здесь.': 'Open the official Telegram app on your phone, tap Allow, then confirm here.',
     'Подтвердите запрос в официальном Telegram на телефоне.': 'Approve the request in the official Telegram app on your phone.',
