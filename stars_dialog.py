@@ -15,6 +15,11 @@ class StarsPanel(ttk.Frame):
         self.rows = []
         self.win = self
         frame = self
+        self.checked = 0
+        self.loading = False
+        self.find = ttk.Button(frame, text=tr('Найти звёзды'), command=self.search, style='Primary.TButton')
+        self.find.pack(anchor='w')
+        self.bar = ttk.Progressbar(frame, mode='indeterminate')
         self.status = tk.StringVar(value=tr('Загрузка истории звёзд…'))
         ttk.Label(frame, textvariable=self.status, wraplength=460).pack(anchor='w', pady=(0, 6))
         panel = ttk.Frame(frame)
@@ -37,7 +42,21 @@ class StarsPanel(ttk.Frame):
         self.tree.bind('<<TreeviewSelect>>', lambda _: self.controls())
         self.tree.bind('<Double-1>', lambda _: self.open_post())
         self.controls()
-        self.execute(fetch_paid_reactions, self.loaded)
+        self.search()
+
+    def search(self):
+        if self.app.busy: return
+        self.loading = True
+        self.checked = 0
+        self.status.set(tr('Загрузка истории звёзд…'))
+        self.bar.pack(fill='x', after=self.find)
+        self.bar.start(40)
+        def tick():
+            if self.loading:
+                self.status.set(tr('Проверено операций: {}').format(self.checked))
+                self.after(300, tick)
+        self.execute(lambda client: fetch_paid_reactions(client, lambda n: setattr(self,'checked',n)), self.loaded)
+        tick()
 
     def close(self):
         if self.app.busy:
@@ -49,6 +68,7 @@ class StarsPanel(ttk.Frame):
         return self.rows[int(selection[0])] if selection else None
 
     def controls(self):
+        self.find.state(['disabled'] if self.app.busy else ['!disabled'])
         row = self.selected()
         self.open_button.state(['!disabled'] if row and row.link and not self.app.busy else ['disabled'])
         self.hide_button.state(['!disabled'] if row and row.peer and row.message_id and not self.app.busy else ['disabled'])
@@ -61,6 +81,10 @@ class StarsPanel(ttk.Frame):
                 return None, type(exc).__name__
         def complete(result):
             value, error = result
+            self.loading = False
+            self.bar.stop()
+            self.bar.pack_forget()
+            self.find.configure(text=tr('Найти заново'))
             if error:
                 self.status.set(tr('Ошибка: {}').format(error))
                 messagebox.showwarning(tr('Звёзды'), tr('Операция не завершена'), parent=self.win)
@@ -72,10 +96,16 @@ class StarsPanel(ttk.Frame):
 
     def loaded(self, rows):
         self.rows = rows
-        for i, row in enumerate(rows):
+        self.filter_rows()
+
+    def filter_rows(self):
+        self.tree.delete(*self.tree.get_children())
+        query = self.app.filter_text.get().strip().casefold()
+        for i, row in enumerate(self.rows):
+            if query not in row.title.casefold(): continue
             date = row.date.astimezone().strftime('%d.%m.%Y') if row.date else '—'
             self.tree.insert('', 'end', iid=str(i), text=row.title, values=(date, str(row.amount)))
-        self.status.set(tr('Отправок найдено: {}').format(len(rows)) if rows else tr('Платных реакций не найдено'))
+        self.status.set(tr('Проверено операций: {}').format(self.checked) + ' · ' + tr('Отправок найдено: {}').format(len(self.tree.get_children())))
 
     def open_post(self):
         row = self.selected()

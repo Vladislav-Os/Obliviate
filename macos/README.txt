@@ -1,5 +1,11 @@
-Obliviate 0.1.4 | English
+Obliviate | English
 Инструкция на русском ниже. В окне входа нажмите «Русский».
+
+Find and remove likes and other emoji reactions you left on Telegram posts and messages. My reactions checks accessible groups and channels in your dialog list. It skips private conversations and bots.
+Choose chat or All chats. Pause, tick the reactions and click Remove selected.
+
+Obliviate помогает найти и снять лайки и другие эмодзи-реакции, которые вы оставили под постами и сообщениями в Telegram. Поиск реакций проверяет доступные группы и каналы из списка диалогов. Личные переписки и боты исключены.
+Выберите чат или нажмите «Все чаты». Приостановите поиск, отметьте реакции и нажмите «Снять выбранные».
 
 macOS 14 or later (beta, Apple Silicon and Intel)
 Install Python 3.13 from https://www.python.org/downloads/macos/ using the

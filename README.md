@@ -8,6 +8,10 @@ Find a Telegram comment even if you no longer remember which group you posted it
 
 The **Stars** section shows which channels received your paid reactions and lets you hide your name from a post’s public sender leaderboard.
 
+Find and remove **likes and other emoji reactions** you left on Telegram posts and messages. **My reactions** checks accessible groups and channels in your dialog list. It skips private conversations and bots.
+
+Next to Search, select **My reactions → Choose chat** to search one group or channel or **All chats** to scan all eligible groups and channels. **Skip** excludes the current chat from both searches. Pause, select individual reactions or all displayed reactions, then confirm with **Remove selected**. Paid Stars are separate.
+
 ## Install
 
 | Platform | Download | Requirements |

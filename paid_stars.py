@@ -46,12 +46,14 @@ async def fetch_paid_reactions(client, progress=None):
     offset = ''
     seen = set()
     rows = []
+    checked = 0
     while True:
         status = await client(functions.payments.GetStarsTransactionsRequest(
             peer=types.InputPeerSelf(), offset=offset, limit=100, outbound=True))
         rows.extend(reaction_rows(status))
         if progress:
-            progress(len(rows))
+            checked += len(status.history or [])
+            progress(checked)
         next_offset = getattr(status, 'next_offset', None)
         if not next_offset:
             return rows

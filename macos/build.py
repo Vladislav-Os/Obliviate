@@ -20,7 +20,7 @@ RES = 'Obliviate.app/Contents/Resources/'
 EXE = 'Obliviate.app/Contents/MacOS/Obliviate'
 SOURCES = ('main', 'i18n', 'mac_storage', 'vault', 'brand', 'appearance', 'date_entry', 'deletion',
            'left_groups', 'message_tools', 'recovery', 'search', 'signin', 'ui_tg_auth',
-           'paid_stars', 'stars_dialog')
+           'paid_stars', 'reaction_search', 'stars_dialog')
 
 
 def icon():
@@ -62,7 +62,7 @@ def build():
         add('README.txt',(MAC/'README.txt').read_bytes())
         add('Obliviate.app/Contents/Info.plist',plistlib.dumps(dict(
             CFBundleExecutable='Obliviate', CFBundleName='Obliviate', CFBundleDisplayName='Obliviate',
-            CFBundleIdentifier='org.obliviate.desktop', CFBundleVersion='5', CFBundleShortVersionString='0.1.4',
+            CFBundleIdentifier='org.obliviate.desktop', CFBundleVersion='6', CFBundleShortVersionString='0.1.5',
             CFBundleInfoDictionaryVersion='6.0', CFBundlePackageType='APPL', CFBundleIconFile='Obliviate.icns',
             LSMinimumSystemVersion='14.0', NSHighResolutionCapable=True)))
         add(EXE,(MAC/'Obliviate').read_bytes().replace(b'\r\n',b'\n'))

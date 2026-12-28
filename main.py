@@ -1,3 +1,4 @@
+import reaction_search
 import i18n
 from i18n import tr
 from brand import UI_FONT, SYMBOL_FONT
@@ -160,6 +161,8 @@ class App(Appearance):
         self.window.minsize(round(520*self.scale), round(380*self.scale))
         self.window.protocol('WM_DELETE_WINDOW', self.close)
         self.pause_event = threading.Event()
+        self.reacting = self.reaction_mode = False
+        self.current_peer = None
         self.scanning = False
         self.waiting_for_left = False
         self.closing = False
@@ -204,39 +207,30 @@ class App(Appearance):
         self.buttons[2].state(['disabled'])
         self.buttons[3].state(['disabled'])
         self.more = ttk.Menubutton(header, text=tr('Ещё'))
-        self.stars_button = ttk.Button(header, text=tr('Звёзды'), style='Primary.TButton', command=self.show_stars)
-        self.stars_button.state(['disabled'])
         self.menu = tk.Menu(self.more, tearoff=False)
         self.more.configure(menu=self.menu)
         for label, command in [(tr('Фильтр сообщений…'), self.set_filter), (tr('Добавить чат…'), self.add_group),
                                (tr('Результаты удаления…'), self.retry_deletions)]:
             self.menu.add_command(label=label, command=command)
-        self.stars_button.grid(row=0, column=2, sticky='w', padx=2)
-        self.more.grid(row=0, column=3, sticky='w', padx=2)
-        def fit_header(event):
-            if self.stars_view:
-                return
-            if event.width < round(650*self.scale):
-                self.stars_button.grid_remove()
-                self.more.grid(row=0, column=2, sticky='w', padx=2)
-                self.compact_stars.pack(side='right', padx=(4, 0), before=self.filter_button)
-            else:
-                self.compact_stars.pack_forget()
-                self.stars_button.grid(row=0, column=2, sticky='w', padx=2)
-                self.more.grid(row=0, column=3, sticky='w', padx=2)
-        self.fit_header = fit_header
-        self.header = header
-        header.bind('<Configure>', fit_header)
+        self.more.grid(row=0, column=2, sticky='w', padx=2)
         search_row = ttk.Frame(top)
         search_row.pack(fill='x', pady=(4, 0))
+        self.comments = ttk.Button(search_row, text=tr('Комментарии'), command=lambda: self.change_view(False))
+        self.reactions_button = ttk.Button(search_row, text=tr('Мои реакции'), command=lambda: self.change_view(True))
+        self.stars_button = ttk.Button(search_row, text=tr('Звёзды'), command=self.show_stars)
+        for button in (self.comments, self.reactions_button, self.stars_button):
+            button.pack(side='left', padx=(0, 4))
+            button.state(['disabled'])
+        self.marked_reactions = set()
+        self.remove_marked = ttk.Button(controls, style='Delete.TButton', command=self.remove_reactions)
+        self.choose_button = ttk.Button(controls, text=tr('Выбрать чат'), command=self.choose_chat)
+        self.skip_now = ttk.Button(controls, text=tr('Пропустить'), command=self.skip_current)
         self.search_label = ttk.Label(search_row, text=tr('Поиск'))
         self.search_label.pack(side='left', padx=(0, 6))
         self.filter_text = tk.StringVar()
         self.filter_entry = ttk.Entry(search_row, textvariable=self.filter_text)
         self.filter_button = ttk.Button(search_row, text=tr('Фильтры'), command=self.set_filter)
         self.filter_button.pack(side='right', padx=(5,0))
-        self.compact_stars = ttk.Button(search_row, text=tr('Звёзды'), style='Primary.TButton', command=self.show_stars)
-        self.compact_stars.state(['disabled'])
         self.reset_filter = ttk.Button(search_row, text=tr('Сбросить'), command=self.reset_filters)
         self.filter_entry.pack(side='left', fill='x', expand=True)
         self.filter_entry.bind('<Escape>', lambda _: self.filter_text.set(''))
@@ -323,7 +317,7 @@ class App(Appearance):
         self.details.configure(yscrollcommand=preview_scroll.set)
         ttk.Label(self.window, textvariable=self.status, padding=(10, 2, 10, 4)).pack(side='bottom', fill='x', before=content)
         self.setup_style(DATA)
-        self.message_top = [search_row, self.summary, self.activity_bar, activity_label]
+        self.message_top = [self.summary, self.activity_bar, activity_label]
         self.menu.add_separator()
         self.menu.add_command(label=i18n.alternative(), command=self.switch_language)
         self.menu.add_command(label=tr('Выйти'), command=self.logout)
@@ -344,8 +338,11 @@ class App(Appearance):
             return
         self.window.title(tr('Obliviate — мои сообщения'))
         self.more.configure(text=tr('Ещё'))
+        self.comments.configure(text=tr('Комментарии'))
+        self.choose_button.configure(text=tr('Выбрать чат'))
+        self.skip_now.configure(text=tr('Пропустить'))
         self.stars_button.configure(text=tr('Звёзды'))
-        self.compact_stars.configure(text=tr('Звёзды'))
+        self.reactions_button.configure(text=tr('Мои реакции'))
         self.takeout_title.configure(text=tr('Требуется подтверждение Telegram'))
         self.takeout_body.configure(text=tr('Откройте официальный Telegram на телефоне, нажмите Allow, затем подтвердите здесь.'))
         self.takeout_button.configure(text=tr('Подтвердил в Telegram'))
@@ -375,6 +372,9 @@ class App(Appearance):
         self.preview_snapshot = None
         self.apply_filter()
         self.refresh_controls()
+        if self.reaction_mode:
+            self.change_view(True)
+            return
         if self.state and not self.scanning:
             if self.state.data['stage'] == 'complete':
                 self.show_scan_summary()
@@ -391,29 +391,334 @@ class App(Appearance):
         vault.write(DATA / '.env.vault', f'TG_API_ID={number}\nTG_API_HASH={secret}\n'.encode(), b'api', verify=True)
         api_id, api_hash = number, secret
 
-    def show_stars(self):
-        if not self.account:
+    def change_view(self, reactions):
+        if self.busy or not self.account:
             return
         if self.stars_view:
+            self.close_stars()
+        self.marked_reactions.clear()
+        self.remove_marked.pack_forget()
+        self.reaction_mode = reactions
+        self.preview_snapshot = None
+        self.reaction_snapshot = None
+        self.tree.heading('count', text=tr('Реакции' if reactions else 'Сообщений'))
+        self.preview_label.configure(text=tr('Мои реакции' if reactions else 'Ваши сообщения · отметьте нужные для удаления'))
+        self.filter_text.set('')
+        self.activity_bar.stop()
+        self.activity_bar.configure(mode='determinate', maximum=1, value=0)
+        if reactions:
+            self.buttons[3].pack_forget()
+            self.filter_button.pack_forget()
+            self.reset_filter.pack_forget()
+            self.activity_text.set(tr('Поиск только в группах и каналах'))
+            self.status.set('')
+        else:
+            self.more.grid()
+            self.choose_button.pack_forget()
+            self.skip_now.pack_forget()
+            self.buttons[3].pack(side='left', padx=2)
+            self.filter_button.pack(side='right', before=self.filter_entry, padx=(5,0))
+            if any(self.message_filter):
+                self.reset_filter.pack(side='right', before=self.filter_entry)
+            if self.state.data['stage'] == 'complete':
+                self.show_scan_summary()
+            else:
+                self.activity_text.set(tr('Поиск на паузе'))
+                self.status.set('')
+        self.apply_filter()
+        self.refresh_controls()
+
+    def reaction_controls(self):
+        data = self.state.data.get('reaction_scan', {})
+        self.more.grid_remove()
+        self.sync_removal()
+        btn = self.buttons[2]
+        resume = bool(data.get('peers')) and not data.get('done')
+        btn.configure(text=tr('Пауза' if self.reacting else 'Продолжить поиск' if resume else 'Все чаты'))
+        btn.state(['disabled'] if self.busy and (not self.reacting or self.reaction_pause.is_set()) else ['!disabled'])
+        if self.reacting:
+            self.choose_button.pack_forget()
+            self.skip_now.pack(side='left', padx=3)
+            self.skip_now.state(['!disabled'] if self.current_peer and self.current_peer[0] not in self.state.data.get('excluded', {}) else ['disabled'])
+        else:
+            self.skip_now.pack_forget()
+            self.choose_button.pack(side='left', padx=3)
+            self.choose_button.state(['disabled'] if self.busy else ['!disabled'])
+
+    def skip_current(self):
+        if self.current_peer and self.current_peer[0] not in self.state.data.get('excluded', {}):
+            self.toggle_exclusion(self.current_peer[0])
+
+    def reaction_task(self, action, done):
+        def work():
+            try:
+                return asyncio.run(self.with_client(action)), None
+            except Exception as exc:
+                return None, type(exc).__name__
+        def finish(result):
+            value, error = result
+            self.reacting = False
+            self.current_peer = None
+            if self.closing:
+                self.window.destroy()
+                return
+            self.apply_filter()
+            if error:
+                self.activity_text.set(tr('Ошибка: {}').format(error))
+                self.status.set('')
+            else:
+                done(value)
+        self.run(work, finish)
+        self.refresh_controls()
+
+    def choose_chat(self):
+        def show(peers):
+            self.status.set('')
+            selected = self.tree.selection()
+            peers = sorted(peers, key=lambda x: (str(x['id']) not in selected, x['title'].casefold()))
+            win = tk.Toplevel(self.window)
+            win.title(tr('Выбрать чат'))
+            win.transient(self.window)
+            win.grab_set()
+            query = tk.StringVar()
+            entry = ttk.Entry(win, textvariable=query)
+            entry.pack(fill='x', padx=8, pady=8)
+            entry.focus_set()
+            tree = ttk.Treeview(win, show='tree', selectmode='browse', height=12)
+            tree.column('#0', width=400)
+            button = ttk.Button(win, text=tr('Найти реакции'))
+            button.pack(side='bottom', pady=8)
+            scroll = ttk.Scrollbar(win, command=tree.yview)
+            scroll.pack(side='right', fill='y')
+            tree.configure(yscrollcommand=scroll.set)
+            tree.pack(fill='both', expand=True)
+            def populate(*_):
+                tree.delete(*tree.get_children())
+                for item in peers:
+                    if query.get().casefold() in item['title'].casefold():
+                        tree.insert('', 'end', iid=str(item['id']), text=item['title'])
+                if tree.get_children():
+                    tree.selection_set(tree.get_children()[0])
+            def start(*_):
+                if not tree.selection(): return
+                key = tree.selection()[0]
+                name = tree.item(key, 'text')
+                excluded = self.state.data.get('excluded', {})
+                if key in excluded:
+                    if not messagebox.askyesno(name, tr('Вернуть в поиск') + '?', parent=win): return
+                    del excluded[key]
+                win.destroy()
+                self.toggle_reactions({'id': int(key), 'title': name})
+            query.trace_add('write', populate)
+            populate()
+            button.configure(command=start)
+            win.bind('<Return>', start)
+            win.bind('<Escape>', lambda _: win.destroy())
+            tree.bind('<Double-1>', start)
+        self.status.set(tr('Ищем чаты'))
+        self.reaction_task(reaction_search.dialogs, show)
+
+    def toggle_reactions(self, single=None):
+        if self.reacting:
+            self.reaction_pause.set()
+            self.activity_text.set(tr('Сохраняем позицию…'))
+            self.refresh_controls()
             return
-        if self.busy:
-            messagebox.showinfo(tr('Звёзды'), tr('Сначала поставьте поиск на паузу.'), parent=self.window)
+        if self.busy: return
+        data = self.state.data.setdefault('reaction_scan', {'results': []})
+        if single:
+            job = data.setdefault('targets', {}).setdefault(str(single['id']), {})
+            if job.get('done'): job.clear()
+            job['peers'] = [single]
+        else:
+            job = data
+            if job.get('done'):
+                for key in ('peers','peer_index','cursor','messages_checked','done','errors','unverified_messages'):
+                    job.pop(key, None)
+        self.filter_text.set('')
+        token = self.reaction_pause = threading.Event()
+        self.reacting = True
+        self.current_peer = None
+        self.activity_text.set(tr('Поиск запущен'))
+        self.status.set('')
+        updates = queue.SimpleQueue()
+        async def search(client):
+            if (await client.get_me()).id != self.state.account_id: raise ValueError()
+            if not job.get('peers'):
+                job['peers'] = await reaction_search.dialogs(client)
+            await reaction_search.scan(client, self.state, job, self.reaction_pause, updates.put)
+        def tick():
+            if token is not self.reaction_pause or not self.reacting or token.is_set(): return
+            if not updates.empty():
+                while not updates.empty():
+                    key, name, n, total, count, wait = updates.get()
+                self.current_peer = key, name
+                self.activity_bar.configure(maximum=total, value=n-1)
+                self.activity_text.set(tr('Чат {} из {} · проверено сообщений: {} · {}').format(n,total,count,name))
+                self.status.set(tr('Ожидание Telegram: {} сек.').format(wait) if wait else '')
+                self.apply_filter()
+            self.window.after(400, tick)
+        def done(_):
+            if job.get('done'):
+                self.activity_bar.configure(maximum=1, value=1)
+            self.activity_text.set(tr('Поиск завершён' if job.get('done') else 'Поиск на паузе'))
+            self.status.set(tr('Сообщений: {} · ошибок: {} · не проверено: {}').format(
+                job.get('messages_checked',0), len(job.get('errors',[])), job.get('unverified_messages',0)))
+        self.reaction_task(search, done)
+        tick()
+
+    def render_reactions(self):
+        query = self.filter_text.get().strip().casefold()
+        groups = {}
+        data = self.state.data.get('reaction_scan', {})
+        for row in list(data.get('results', [])):
+            if int(row['peer']) >= 0 or row.get('removed'): continue
+            if query and query not in ' '.join([row['title'], row['message'], *row['reactions']]).casefold(): continue
+            groups.setdefault(row['peer'], (row['title'], []))[1].append(row)
+        if self.current_peer:
+            key, name = self.current_peer
+            groups.setdefault(key, (name, []))
+        self.reaction_groups = groups
+        for key in self.tree.get_children():
+            if key not in groups: self.tree.delete(key)
+        total = 0
+        for key, (name, rows) in groups.items():
+            rows.sort(key=lambda r: r['id'], reverse=True)
+            count = sum(len(r['reactions']) for r in rows)
+            total += count
+            values = ('', count, rows[-1]['date'][:10] if rows else '', rows[0]['date'][:10] if rows else '', '')
+            if self.tree.exists(key): self.tree.item(key, text=name, values=values)
+            else: self.tree.insert('', 'end', iid=key, text=name, values=values)
+        if not self.tree.selection():
+            first = next((k for k, (_, rr) in groups.items() if rr), None)
+            if first: self.tree.selection_set(first)
+        self.summary.configure(text=tr('Мои реакции') + f' · {total}')
+        self.preview_reactions()
+        self.refresh_controls()
+
+    def insert_message_body(self, body):
+        # Reserve the left gutter for controls, including on wrapped lines.
+        indent = round(32 * self.scale)
+        self.details.tag_configure('message-body', lmargin1=indent, lmargin2=indent)
+        self.details.insert('end', '\n')
+        self.details.insert('end', tr('[медиа]') if body == '[медиа]' else body, 'message-body')
+
+    def preview_reactions(self):
+        sel = self.tree.selection()
+        key = sel[0] if sel else None
+        name, rows = self.reaction_groups.get(key, ('', []))
+        limit = self.preview_limits.get(key, 100)
+        page = rows[:limit]
+        self.marked_reactions.intersection_update((key, r['id'], e) for r in rows for e in r['reactions'])
+        self.sync_removal()
+        snapshot = frozenset(self.marked_reactions), key, len(rows), [(r['id'], r['reactions'], r['message']) for r in page], self.link_color
+        if self.reaction_snapshot == snapshot: return
+        old = self.reaction_snapshot
+        self.reaction_snapshot = snapshot
+        box = self.details
+        pos = box.index('@0,0') if old and old[1] == key else '1.0'
+        box.configure(state='normal')
+        box.delete('1.0', 'end')
+        for tag in box.tag_names():
+            if tag.startswith('action-'): box.tag_delete(tag)
+        if not rows:
+            box.insert('end', tr('Выберите чат в таблице' if not key else 'Реакций пока нет'))
+        if rows:
+            targets = {(key, r['id'], e) for r in page for e in r['reactions']}
+            label = tr('Снять выделение') if targets <= self.marked_reactions else tr('Отметить все')
+            self.add_action(f'{label} ({len(targets)})', 'action-select', lambda: self.mark_reactions(targets))
+            box.insert('end', '  ·  ' + name + '\n\n')
+        box.tag_configure('reaction-header', background='#233b50' if self.dark.get() else '#e5f1fa',
+                          spacing1=4, spacing3=4)
+        box.tag_lower('reaction-header')
+        for row in page:
+            header_start = box.index('end-1c')
+            for n, emoji in enumerate(row['reactions']):
+                pair = (key, row['id'], emoji)
+                tag = f"action-check-{row['id']}-{n}"
+                check = '☑' if pair in self.marked_reactions else '☐'
+                self.add_action(f'{check} {emoji}', tag, lambda x=pair: self.mark_reactions({x}))
+                box.tag_configure(tag, underline=False, font=(SYMBOL_FONT, 12))
+                box.insert('end', '   ')
+            box.insert('end', row['date'][:10])
+            self.insert_message_body(row['message'])
+            box.tag_add('reaction-header', header_start, header_start + ' lineend +1c')
+            if row.get('link'):
+                box.insert('end', '  ·  ')
+                self.add_action(row['link'], f"action-url-{row['id']}", lambda url=row['link']: webbrowser.open(url))
+            box.insert('end', '\n\n')
+        if len(rows)>limit:
+            self.add_action(tr('Показать ещё {}').format(min(100,len(rows)-limit)), 'action-more', lambda: self.show_more(key))
+        box.configure(state='disabled')
+        box.yview(pos)
+
+    def sync_removal(self):
+        n = len(self.marked_reactions)
+        self.remove_marked.configure(text=tr('Снять выбранные') + (f' ({n})' if n else ''))
+        self.remove_marked.state(['!disabled'] if n and not self.busy else ['disabled'])
+        self.remove_marked.pack(side='left', padx=2)
+        self.preview_label.configure(text=tr('Для снятия реакций нажмите «Пауза»') if self.reacting else tr('Отметьте реакции для снятия'))
+
+    def mark_reactions(self, targets):
+        if self.busy and not self.reacting: return
+        if targets <= self.marked_reactions:
+            self.marked_reactions.difference_update(targets)
+        else:
+            self.marked_reactions.update(targets)
+        self.preview_reactions()
+
+    def remove_reactions(self):
+        if self.busy or not self.reaction_mode or not self.tree.selection(): return
+        key = self.tree.selection()[0]
+        name, rows = self.reaction_groups[key]
+        items = [(r, {e for e in r['reactions'] if (key,r['id'],e) in self.marked_reactions}) for r in rows]
+        items = [(r, selected) for r, selected in items if selected]
+        count = sum(len(selected) for _, selected in items)
+        question = tr('Снять реакции ({}) в чате «{}»? Сообщения останутся в Telegram.').format(count, name)
+        if not count or not messagebox.askyesno(tr('Снять выбранные'), question, parent=self.window): return
+        updates = queue.SimpleQueue()
+        def tick():
+            if not self.busy: return
+            while not updates.empty():
+                i, size = updates.get()
+                self.activity_text.set(tr('Снимаем реакции · {} из {}').format(i, size))
+                self.activity_bar.configure(maximum=size, value=i-1)
+            self.window.after(250, tick)
+        def done(result):
+            removed, total, wait = result
+            self.activity_bar.configure(maximum=total, value=removed)
+            self.activity_text.set(tr('Снято: {} · не подтверждено: {}').format(removed,total-removed))
+            self.status.set(tr('Ожидание Telegram: {} сек.').format(wait) if wait else '')
+        self.activity_text.set(tr('Снимаем реакцию…'))
+        self.reaction_task(lambda client: reaction_search.remove_selected(client,self.state,items,updates.put),done)
+        tick()
+
+    def show_stars(self):
+        if self.busy or self.stars_view or not self.account:
             return
+        self.change_view(False)
+        self.filter_button.state(['disabled'])
+        self.status.set('')
+        self.search_label.configure(text=tr('Канал'))
         self.saved_top = [(widget, widget.pack_info()) for widget in self.message_top]
         for widget, _ in self.saved_top:
             widget.pack_forget()
         self.action_controls.grid_remove()
         self.more.grid_remove()
-        self.stars_button.grid(row=0, column=1, sticky='w', padx=2)
         self.message_panels = self.content.grid_slaves()
         for panel in self.message_panels:
             panel.grid_remove()
         self.stars_view = StarsPanel(self, self.content)
+        self.refresh_controls()
         self.stars_view.grid(row=0, column=0, rowspan=3, sticky='nsew')
 
     def close_stars(self):
         if not self.stars_view or self.busy:
             return
+        self.stars_button.state(['!disabled'])
+        self.reactions_button.state(['!disabled'])
+        self.filter_button.state(['!disabled'])
+        self.search_label.configure(text=tr('Поиск'))
         self.stars_view.destroy()
         self.stars_view = None
         for panel in self.message_panels:
@@ -422,7 +727,7 @@ class App(Appearance):
             widget.pack_configure(info)
         self.action_controls.grid()
         self.more.grid()
-        self.fit_header(type('HeaderSize', (), {'width': self.header.winfo_width()})())
+        self.refresh_controls()
 
     def progress(self):
         latest = None
@@ -537,7 +842,7 @@ class App(Appearance):
             self.buttons[3].pack_forget()
             self.more.grid_remove()
             self.stars_button.state(['disabled'])
-            self.compact_stars.state(['disabled'])
+            self.reactions_button.state(['disabled'])
             self.login()
             return
         if self.signin:
@@ -546,7 +851,7 @@ class App(Appearance):
         for button in self.buttons[:2]: button.pack_forget()
         if not self.more.winfo_manager(): self.more.grid()
         self.stars_button.state(['!disabled'])
-        self.compact_stars.state(['!disabled'])
+        self.reactions_button.state(['!disabled'])
         for button in self.buttons[2:]:
             if not button.winfo_manager(): button.pack(side='left', padx=2)
         self.state = ScanState(vault.scan_path(DATA, account.id), account.id)
@@ -568,7 +873,14 @@ class App(Appearance):
     def refresh_controls(self):
         if not self.account or not self.state: return
         self.schedule_skip_layout()
-        self.more.state(['disabled'] if self.busy and not self.scanning else ['!disabled'])
+        for btn, active in [(self.comments, not self.reaction_mode and not self.stars_view),
+                            (self.reactions_button, self.reaction_mode), (self.stars_button, self.stars_view)]:
+            btn.configure(style='Primary.TButton' if active else 'TButton')
+            btn.state(['disabled'] if self.busy or not self.account else ['!disabled'])
+        if self.reaction_mode:
+            self.reaction_controls()
+            return
+        self.more.state(['disabled'] if self.busy and not (self.scanning or self.reacting) else ['!disabled'])
         for index in range(1, 3):
             self.menu.entryconfigure(index, state='disabled' if self.busy else 'normal')
         button = self.buttons[2]
@@ -610,7 +922,7 @@ class App(Appearance):
                 button.bind('<MouseWheel>', self.scroll_from_button)
                 self.skip_buttons[key] = button
             button.configure(text=label, style='Restore.TButton' if restore else 'Skip.TButton')
-            button.state(['disabled'] if self.busy and not self.scanning else ['!disabled'])
+            button.state(['disabled'] if self.busy and not (self.scanning or self.reacting) else ['!disabled'])
             button.place(x=x+6, y=y+2, width=width-12, height=height-4)
         for key in self.skip_buttons.keys() - visible:
             self.skip_buttons.pop(key).destroy()
@@ -633,22 +945,24 @@ class App(Appearance):
             return 'break'
 
     def toggle_exclusion(self, key):
-        if not self.state or (self.busy and not self.scanning):
+        if not self.state or (self.busy and not (self.scanning or self.reacting)):
             return
         excluded = dict(self.state.data.get('excluded', {}))
         if key in excluded:
             del excluded[key]
             notice = tr('Группа вернётся при новом поиске.')
         else:
-            excluded[key] = self.tree.item(key, 'text')
+            excluded[key] = self.current_peer[1] if self.current_peer and key == self.current_peer[0] else self.tree.item(key, 'text')
             notice = tr('Группа исключена из поиска. Найденные сообщения сохранены.')
         self.state.data['excluded'] = excluded
-        if not self.scanning:
+        if not (self.scanning or self.reacting):
             self.state.save()
         self.apply_filter()
         self.status.set(notice)
 
     def toggle_scan(self):
+        if self.reaction_mode:
+            return self.toggle_reactions()
         if self.scanning: self.pause()
         else: self.scan()
 
@@ -659,6 +973,7 @@ class App(Appearance):
         self.apply_filter()
 
     def set_filter(self):
+        if self.reaction_mode: return
         dialog = FilterDialog(self.window, self.message_filter)
         if dialog.result is not None:
             self.message_filter = dialog.result
@@ -903,7 +1218,10 @@ class App(Appearance):
         self.refresh_controls()
 
     def close(self):
-        if self.scanning:
+        if self.reacting:
+            self.closing = True
+            self.reaction_pause.set()
+        elif self.scanning:
             self.closing = True
             self.pause(manual=False)
         elif not self.busy:
@@ -916,6 +1234,8 @@ class App(Appearance):
             report = self.state.data.get('deletion_report')
             old = self.state
             self.state = ScanState(old.path, self.account.id, fresh=True)
+            if 'reaction_scan' in old.data:
+                self.state.data['reaction_scan'] = old.data['reaction_scan']
             self.state.data['excluded'] = old.data.get('excluded', {})
             self.state.data['post_sources'] = old.data.get('post_sources', {})
             self.state.data['manual_peers'] = manual
@@ -964,6 +1284,10 @@ class App(Appearance):
         self.apply_filter()
 
     def apply_filter(self):
+        if self.stars_view:
+            return self.stars_view.filter_rows()
+        if self.reaction_mode:
+            return self.render_reactions()
         query = self.filter_text.get().strip().casefold()
         visible = {}
         for key, (name, messages) in self.rows.items():
@@ -1076,6 +1400,8 @@ class App(Appearance):
         self.details.tag_bind(tag, '<Leave>', lambda _: self.details.configure(cursor='xterm'))
 
     def preview(self, _=None):
+        if self.reaction_mode:
+            return self.preview_reactions()
         keys = tuple(k for k in self.tree.selection() if k in self.visible_rows)
         self.selected_messages = {pair for pair in self.selected_messages if pair[0] in keys}
         context = keys, self.filter_text.get().strip(), self.message_filter
@@ -1126,8 +1452,9 @@ class App(Appearance):
                 tag = f'action-check-{key}-{mid}'
                 self.add_action('☑' if checked else '☐', tag, lambda k=key, m=mid: self.toggle_message(k, m))
                 self.details.tag_configure(tag, underline=False, font=(SYMBOL_FONT, 12))
-                display = tr('[медиа]') if body == '[медиа]' else body
-                self.details.insert('end', f'  {date:%Y-%m-%d %H:%M}  {display}\n')
+                self.details.insert('end', f'  {date:%Y-%m-%d %H:%M}')
+                self.insert_message_body(body)
+                self.details.insert('end', '\n')
                 self.add_action(tr('Редактировать'), f'action-edit-{key}-{mid}', lambda k=key, m=mid, t=body: self.edit(k, m, t))
                 if kind == 'Фото' or (not kind and body == '[медиа]'):
                     self.details.insert('end', '  ·  ')
@@ -1225,6 +1552,7 @@ class App(Appearance):
         return (tr('Удалено: {}\nУже отсутствуют: {}\nОшибки: {}\nОжидают: {}\nДругой автор: {}').format(counts.get('deleted', 0), counts.get('absent', 0), counts.get('failed', 0), counts.get('pending', 0), counts.get('foreign', 0)))
 
     def delete(self, snapshot=None, confirmed=False, retry=False, resume=False):
+        if self.reaction_mode: return
         if snapshot is None:
             snapshot = self.selection_snapshot()
         if not snapshot or not self.account or self.pending_edit or self.pending_delete: return
